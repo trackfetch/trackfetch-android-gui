@@ -22,13 +22,21 @@ updates:
       - dependency-name: "gradle-wrapper"
         update-types:
           - "version-update:semver-major"
-      # Compose BOM 2026.12 (Material3 1.5) and navigation 2.10 require
-      # AGP 9/compileSdk 37 as well. Patch updates remain enabled.
+      # Compose BOM 2026.12 (Material3 1.5), navigation 2.10 and core 1.20
+      # require AGP 9/compileSdk 37 as well. Patch updates remain enabled.
       - dependency-name: "androidx.compose:compose-bom"
         update-types:
           - "version-update:semver-major"
           - "version-update:semver-minor"
       - dependency-name: "androidx.navigation:navigation-compose"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+      - dependency-name: "androidx.core:core"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+      - dependency-name: "androidx.core:core-ktx"
         update-types:
           - "version-update:semver-major"
           - "version-update:semver-minor"
