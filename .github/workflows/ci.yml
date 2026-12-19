@@ -25,7 +25,7 @@ jobs:
           echo "client_version=$clientVersion" >> "$GITHUB_OUTPUT"
           echo "trackfetch_version=$trackfetchVersion" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
