@@ -20,6 +20,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,9 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Error
@@ -69,7 +69,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -83,6 +82,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -90,10 +90,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import com.trackfetch.android.R
 import com.trackfetch.android.engine.TrackStatus
 import com.trackfetch.android.job.DownloadState
 import com.trackfetch.android.job.JobPhase
 import com.trackfetch.android.job.TrackItem
+import com.trackfetch.android.ui.components.AppCard
+import com.trackfetch.android.ui.components.ScreenHeader
+import com.trackfetch.android.ui.components.SectionHeader
+import com.trackfetch.android.ui.components.StatTile
 
 @Composable
 fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
@@ -128,68 +133,49 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     }
 
     val running = state.phase == JobPhase.Preparing || state.phase == JobPhase.Running || state.phase == JobPhase.Stopping
+    val songCount = songText.lines().count { it.isNotBlank() && !it.trim().startsWith("#") }
     val progress by animateFloatAsState(
         targetValue = if (state.total == 0) 0f else state.current.toFloat() / state.total,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 280f),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
         label = "progress",
     )
 
     LazyColumn(
         modifier = modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column {
-                    Text(
-                        "trackfetch",
-                        style = MaterialTheme.typography.displaySmall,
-                        color = MaterialTheme.colorScheme.onBackground,
+            ScreenHeader(
+                title = "trackfetch",
+                subtitle = "Paste a set list, get tagged MP3s.",
+                trailing = {
+                    Image(
+                        painter = painterResource(R.drawable.ic_brand),
+                        contentDescription = null,
+                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
                     )
-                    Text(
-                        "Songs in. Tagged MP3s out.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-            }
+                },
+            )
         }
 
         item(key = "composer") {
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Your set list",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text(
-                        "One song per line as Artist - Title, or import a .txt file.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            AppCard {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("Set list", style = MaterialTheme.typography.titleMedium)
+                        if (songCount > 0) {
+                            Text(
+                                "$songCount ${if (songCount == 1) "song" else "songs"}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = songText,
                         onValueChange = viewModel::updateSongText,
@@ -203,14 +189,19 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         enabled = !running,
                         minLines = 4,
                         maxLines = 8,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.medium,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.45f),
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.35f),
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         ),
+                    )
+                    Text(
+                        "One song per line as Artist - Title.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -219,8 +210,8 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         FilledTonalButton(
                             onClick = { importLauncher.launch(arrayOf("text/plain")) },
                             enabled = !running,
-                            shape = CircleShape,
-                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.weight(1f).height(46.dp),
                         ) {
                             Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -232,26 +223,35 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                                 else folderLauncher.launch(null)
                             },
                             enabled = !running,
-                            shape = CircleShape,
-                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.weight(1f).height(46.dp),
                         ) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (treeUri == null) "Choose folder" else "Reset folder", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (treeUri == null) "Choose folder" else "Reset folder",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        Icon(
+                            Icons.Rounded.FolderOpen,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
                         Text(
                             text = "Saving to " + outputLabel(context, treeUri),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         )
                     }
                 }
@@ -262,8 +262,8 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             AnimatedContent(
                 targetState = running,
                 transitionSpec = {
-                    (fadeIn(tween(220)) + scaleIn(initialScale = 0.96f))
-                        .togetherWith(fadeOut(tween(160)) + scaleOut(targetScale = 0.97f))
+                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.98f))
+                        .togetherWith(fadeOut(tween(120)) + scaleOut(targetScale = 0.98f))
                 },
                 label = "actionButton",
             ) { isRunning ->
@@ -271,27 +271,27 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     Button(
                         onClick = viewModel::cancelDownload,
                         enabled = state.phase != JobPhase.Stopping,
-                        shape = CircleShape,
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         ),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth().height(54.dp),
                     ) {
                         if (state.phase == JobPhase.Stopping) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                             )
                         } else {
-                            Icon(Icons.Rounded.Stop, contentDescription = null)
+                            Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(
                             if (state.phase == JobPhase.Stopping) "Stopping after this track…" else "Stop download",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleSmall,
                         )
                     }
                 } else {
@@ -308,13 +308,13 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                                 viewModel.startDownload()
                             }
                         },
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth().height(54.dp),
                     ) {
-                        Icon(Icons.Rounded.Download, contentDescription = null)
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text("Download songs", style = MaterialTheme.typography.titleMedium)
+                        Text("Download songs", style = MaterialTheme.typography.titleSmall)
                     }
                 }
             }
@@ -322,11 +322,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         if (state.phase != JobPhase.Idle) {
             item(key = "progress") {
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                AppCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -335,7 +331,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         ) {
                             Text(
                                 progressLabel(state),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
                                 if (state.total > 0) "${state.current} / ${state.total}" else "—",
@@ -345,7 +341,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         }
                         LinearProgressIndicator(
                             progress = { if (state.phase == JobPhase.Finished) 1f else progress },
-                            modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             strokeCap = StrokeCap.Round,
@@ -357,30 +353,46 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         state.summary?.let { summary ->
             item(key = "summary") {
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    modifier = Modifier.fillMaxWidth().animateContentSize(),
+                AppCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.animateContentSize(),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             if (summary.cancelled) "Run stopped" else "Run finished",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            MetricPill("Saved", "${summary.success}", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-                            MetricPill("Skipped", "${summary.skipped}", MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant)
-                            MetricPill("Failed", "${summary.failed}", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+                            StatTile(
+                                "Saved",
+                                "${summary.success}",
+                                MaterialTheme.colorScheme.tertiaryContainer,
+                                MaterialTheme.colorScheme.onTertiaryContainer,
+                                Modifier.weight(1f),
+                            )
+                            StatTile(
+                                "Skipped",
+                                "${summary.skipped}",
+                                MaterialTheme.colorScheme.surfaceContainerHighest,
+                                MaterialTheme.colorScheme.onSurfaceVariant,
+                                Modifier.weight(1f),
+                            )
+                            StatTile(
+                                "Failed",
+                                "${summary.failed}",
+                                MaterialTheme.colorScheme.errorContainer,
+                                MaterialTheme.colorScheme.onErrorContainer,
+                                Modifier.weight(1f),
+                            )
                         }
                         if (state.imported > 0) {
                             Text(
-                                "${state.imported} file${if (state.imported == 1) "" else "s"} copied to your music library",
+                                "${state.imported} file${if (state.imported == 1) "" else "s"} saved to your music library",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -391,24 +403,25 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         state.message?.let { message ->
             item(key = "message") {
                 Card(
-                    shape = MaterialTheme.shapes.large,
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+                        modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             Icons.Rounded.Error,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(20.dp),
                         )
                         Text(
                             message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
                         )
                         IconButton(onClick = viewModel::dismissMessage) {
                             Icon(
@@ -424,36 +437,32 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         if (state.tracks.isEmpty()) {
             item(key = "empty") {
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                AppCard {
                     Column(
-                        Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 26.dp, horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier.size(64.dp),
+                        Box(
+                            modifier = Modifier.size(48.dp).background(
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                                CircleShape,
+                            ),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Rounded.MusicNote,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(30.dp),
-                                )
-                            }
+                            Icon(
+                                Icons.Rounded.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
                         Text(
-                            "Nothing queued yet",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 14.dp),
+                            "Queue is empty",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(top = 12.dp),
                         )
                         Text(
-                            "Progress and per-track results will show up here.",
+                            "Per-track progress and results will appear here.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -463,11 +472,13 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             }
         } else {
             item(key = "tracks-title") {
-                Text(
-                    "Queue · ${state.tracks.size}",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-                )
+                SectionHeader("Queue") {
+                    Text(
+                        "${state.tracks.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             items(state.tracks, key = { it.index }) { track ->
                 TrackCard(track)
@@ -479,15 +490,16 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                     onClick = { showLog = !showLog },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "Recent activity",
+                            "Activity log",
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f),
                         )
@@ -499,7 +511,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         Icon(
                             if (showLog) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = if (showLog) "Hide activity" else "Show activity",
-                            modifier = Modifier.padding(start = 6.dp),
+                            modifier = Modifier.padding(start = 6.dp).size(20.dp),
                         )
                     }
                 }
@@ -507,16 +519,12 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             item(key = "log") {
                 AnimatedVisibility(
                     visible = showLog,
-                    enter = expandVertically(tween(240)) + fadeIn(tween(200)),
-                    exit = shrinkVertically(tween(200)) + fadeOut(tween(120)),
+                    enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
                 ) {
-                    Card(
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            state.log.takeLast(30).forEach { line ->
+                    AppCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            state.log.takeLast(40).forEach { line ->
                                 Text(
                                     line,
                                     style = MaterialTheme.typography.bodySmall,
@@ -533,36 +541,13 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MetricPill(label: String, value: String, container: Color, content: Color) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = container,
-        modifier = Modifier.width(92.dp),
-    ) {
-        Column(
-            Modifier.padding(vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(value, style = MaterialTheme.typography.titleLarge, color = content, fontWeight = FontWeight.ExtraBold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = content)
-        }
-    }
-}
-
-@Composable
 private fun TrackCard(track: TrackItem) {
-    val container = when (track.status) {
-        TrackStatus.Running -> MaterialTheme.colorScheme.primaryContainer
-        TrackStatus.Done -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
-        TrackStatus.Failed -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val badgeColor = when (track.status) {
+    val accent = when (track.status) {
         TrackStatus.Running -> MaterialTheme.colorScheme.primary
         TrackStatus.Done -> MaterialTheme.colorScheme.tertiary
         TrackStatus.Failed -> MaterialTheme.colorScheme.error
         TrackStatus.Skipped -> MaterialTheme.colorScheme.outline
-        TrackStatus.Pending -> MaterialTheme.colorScheme.surfaceContainerHighest
+        TrackStatus.Pending -> MaterialTheme.colorScheme.outlineVariant
     }
     val badgeContent = when (track.status) {
         TrackStatus.Running -> MaterialTheme.colorScheme.onPrimary
@@ -571,19 +556,23 @@ private fun TrackCard(track: TrackItem) {
         TrackStatus.Skipped -> MaterialTheme.colorScheme.onSurfaceVariant
         TrackStatus.Pending -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val container = when (track.status) {
+        TrackStatus.Running -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        TrackStatus.Failed -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
+        else -> MaterialTheme.colorScheme.surfaceContainerLow
+    }
 
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = container),
-        modifier = Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.85f, stiffness = 320f)),
+    AppCard(
+        containerColor = container,
+        modifier = Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 360f)),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                modifier = Modifier.size(38.dp).background(badgeColor, CircleShape),
+                modifier = Modifier.size(34.dp).background(accent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 when (track.status) {
@@ -591,45 +580,47 @@ private fun TrackCard(track: TrackItem) {
                         Icons.Rounded.HourglassEmpty,
                         contentDescription = "Pending",
                         tint = badgeContent,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     TrackStatus.Running -> CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.2.dp,
                         color = badgeContent,
                     )
                     TrackStatus.Done -> Icon(
                         Icons.Rounded.Check,
                         contentDescription = "Done",
                         tint = badgeContent,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     TrackStatus.Skipped -> Icon(
                         Icons.Rounded.SkipNext,
                         contentDescription = "Skipped",
                         tint = badgeContent,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     TrackStatus.Failed -> Icon(
                         Icons.Rounded.Close,
                         contentDescription = "Failed",
                         tint = badgeContent,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     "${track.artist} — ${track.title}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 val detail = when {
                     track.status == TrackStatus.Skipped && track.reason == "already_done" -> "Already in done.txt"
                     track.status == TrackStatus.Skipped && track.reason == "exists" -> "File already exists"
                     track.status == TrackStatus.Failed -> track.reason ?: "Download failed"
-                    track.status == TrackStatus.Running -> "Working on it…"
+                    track.status == TrackStatus.Running -> "Downloading and tagging…"
                     track.status == TrackStatus.Pending -> "Waiting"
                     track.status == TrackStatus.Done -> "Tagged and saved"
                     else -> null
@@ -640,25 +631,18 @@ private fun TrackCard(track: TrackItem) {
                         style = MaterialTheme.typography.bodySmall,
                         color = if (track.status == TrackStatus.Failed) MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
-            }
-            if (track.status == TrackStatus.Done) {
-                Icon(
-                    Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(20.dp),
-                )
             }
         }
     }
 }
 
 private fun progressLabel(state: DownloadState): String = when (state.phase) {
-    JobPhase.Preparing -> "Preparing your queue…"
+    JobPhase.Preparing -> "Preparing queue…"
     JobPhase.Running -> "Downloading and tagging"
-    JobPhase.Stopping -> "Finishing the current track…"
+    JobPhase.Stopping -> "Finishing current track…"
     JobPhase.Finished -> "All done"
     JobPhase.Idle -> "Idle"
 }

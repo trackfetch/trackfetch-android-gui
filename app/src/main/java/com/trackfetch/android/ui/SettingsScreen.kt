@@ -2,14 +2,12 @@ package com.trackfetch.android.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -66,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -74,6 +71,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.trackfetch.android.data.ConfigKeySpec
+import com.trackfetch.android.ui.components.AppCard
+import com.trackfetch.android.ui.components.ScreenHeader
+import com.trackfetch.android.ui.components.SectionHeader
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -130,10 +130,15 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (loadError == null) {
-                CircularProgressIndicator()
-                Text("Reading the engine config schema…", modifier = Modifier.padding(top = 12.dp))
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                Text(
+                    "Loading settings…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             } else {
-                Text("Could not load the config schema", style = MaterialTheme.typography.titleMedium)
+                Text("Could not load settings", style = MaterialTheme.typography.titleMedium)
                 Text(loadError ?: "", color = MaterialTheme.colorScheme.error)
             }
         }
@@ -162,129 +167,111 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") {
-            Column {
-                Text(
-                    "Settings",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    "Every engine option, validated by trackfetch before saving.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            ScreenHeader(
+                title = "Settings",
+                subtitle = "Every engine option, validated by trackfetch before saving.",
+            )
         }
 
         item(key = "toolbar") {
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = { Text("Search settings…") },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search")
-                                }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search settings…") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Clear search")
                             }
-                        },
-                        singleLine = true,
-                        shape = CircleShape,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.4f),
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.3f),
+                        }
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = selectedGroup == "all",
+                        onClick = { selectedGroup = "all" },
+                        label = { Text("All") },
+                        shape = MaterialTheme.shapes.small,
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
-                        modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    groups.forEach { (group, keys) ->
                         FilterChip(
-                            selected = selectedGroup == "all",
-                            onClick = { selectedGroup = "all" },
-                            label = { Text("All") },
-                            shape = CircleShape,
+                            selected = selectedGroup == group,
+                            onClick = { selectedGroup = group },
+                            label = { Text("${groupLabel(group)} · ${keys.size}") },
+                            shape = MaterialTheme.shapes.small,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             ),
                         )
-                        groups.forEach { (group, keys) ->
-                            FilterChip(
-                                selected = selectedGroup == group,
-                                onClick = { selectedGroup = group },
-                                label = { Text("${groupLabel(group)} · ${keys.size}") },
-                                shape = CircleShape,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ),
-                            )
-                        }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Button(
+                        onClick = { viewModel.saveSettings(edited.toMap()) },
+                        enabled = !saving && dirtyCount > 0,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.weight(1f).height(46.dp),
                     ) {
-                        Button(
-                            onClick = { viewModel.saveSettings(edited.toMap()) },
-                            enabled = !saving,
-                            shape = CircleShape,
-                            modifier = Modifier.weight(1f).height(48.dp),
-                        ) {
-                            if (saving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                )
-                            } else {
-                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (saving) "Validating…" else "Save")
-                        }
-                        OutlinedButton(
-                            onClick = viewModel::resetSettings,
-                            enabled = !saving,
-                            shape = CircleShape,
-                            modifier = Modifier.height(48.dp),
-                        ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Defaults")
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = dirtyCount > 0,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically(),
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                        ) {
-                            Text(
-                                "$dirtyCount unsaved change${if (dirtyCount == 1) "" else "s"}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        if (saving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
                             )
+                        } else {
+                            Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (saving) "Validating…" else "Save changes")
                     }
+                    OutlinedButton(
+                        onClick = viewModel::resetSettings,
+                        enabled = !saving,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.height(46.dp),
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Defaults")
+                    }
+                }
+                AnimatedVisibility(
+                    visible = dirtyCount > 0,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    Text(
+                        "$dirtyCount unsaved change${if (dirtyCount == 1) "" else "s"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
                 }
             }
         }
@@ -301,7 +288,7 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         text,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                     )
                 }
             }
@@ -309,28 +296,18 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         if (unknown.isNotEmpty()) {
             item(key = "unknown") {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        "Ignored unknown keys from an older version: ${unknown.joinToString(", ")}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    )
-                }
+                Text(
+                    "Ignored unknown keys from an older version: ${unknown.joinToString(", ")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
         }
 
         if (matchCount == 0) {
             item(key = "no-results") {
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                AppCard {
                     Column(
                         Modifier.fillMaxWidth().padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -339,11 +316,11 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                             Icons.Rounded.Search,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(28.dp),
                         )
                         Text(
                             "No settings match “$query”",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.padding(top = 10.dp),
                         )
                     }
@@ -352,19 +329,14 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         } else {
             filtered.forEach { (group, keys) ->
                 item(key = "group-$group") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                    SectionHeader(
+                        title = groupLabel(group),
+                        modifier = Modifier.padding(top = 6.dp),
                     ) {
-                        Text(
-                            groupLabel(group),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
                         Text(
                             "${keys.size}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -380,7 +352,7 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         item(key = "footer-note") {
             Text(
-                "Secret values are encrypted with the Android Keystore. The engine validates the whole configuration before anything is saved.",
+                "Secret values are encrypted with the Android Keystore. trackfetch validates the whole configuration before saving.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -391,34 +363,31 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SettingCard(spec: ConfigKeySpec, value: String, onChange: (String) -> Unit) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AppCard(modifier = Modifier.animateContentSize()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         keyLabel(spec.name),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
                         spec.name,
                         style = MaterialTheme.typography.labelSmall,
                         fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                spec.default?.let { default ->
+                if (!spec.secret) {
                     val defaultText = remember(spec) { spec.defaultText() }
-                    if (defaultText.isNotEmpty() && !spec.secret) {
+                    if (defaultText.isNotEmpty()) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             Text(
                                 "default $defaultText",
@@ -426,7 +395,7 @@ private fun SettingCard(spec: ConfigKeySpec, value: String, onChange: (String) -
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                             )
                         }
                     }
@@ -446,9 +415,8 @@ private fun SettingCard(spec: ConfigKeySpec, value: String, onChange: (String) -
                 ) {
                     Text(
                         if (value.equals("true", ignoreCase = true)) "Enabled" else "Disabled",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (value.equals("true", ignoreCase = true)) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Switch(
                         checked = value.equals("true", ignoreCase = true),
@@ -456,17 +424,12 @@ private fun SettingCard(spec: ConfigKeySpec, value: String, onChange: (String) -
                     )
                 }
 
-                spec.name == "output" -> Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                ) {
-                    Text(
-                        "Managed by the app: finished files are staged and then imported into Music/TrackFetch or the folder picked on the Songs screen.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
+                spec.name == "output" -> Text(
+                    "Managed by the app. Finished files are staged and then imported into Music/TrackFetch or the folder picked on the Songs screen.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
 
                 spec.isEnum -> SettingEnumField(spec, value, onChange)
 
@@ -488,9 +451,10 @@ private fun SettingEnumField(spec: ConfigKeySpec, value: String, onChange: (Stri
             value = value,
             onValueChange = {},
             readOnly = true,
+            singleLine = true,
             label = { Text("Value") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -519,7 +483,7 @@ private fun SettingSliderField(spec: ConfigKeySpec, value: String, onChange: (St
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Slider(
             value = current.toFloat(),
@@ -541,12 +505,12 @@ private fun SettingSliderField(spec: ConfigKeySpec, value: String, onChange: (St
             value = value,
             onValueChange = onChange,
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (isInteger) KeyboardType.Number else KeyboardType.Decimal,
                 imeAction = ImeAction.Done,
             ),
-            modifier = Modifier.width(92.dp),
+            modifier = Modifier.width(88.dp),
         )
     }
 }
@@ -571,7 +535,7 @@ private fun SettingTextField(spec: ConfigKeySpec, value: String, onChange: (Stri
         placeholder = { if (secret) Text("Stored encrypted on this device") },
         singleLine = !list,
         minLines = if (list) 2 else 1,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         visualTransformation = if (secret && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         trailingIcon = if (secret) {
             {

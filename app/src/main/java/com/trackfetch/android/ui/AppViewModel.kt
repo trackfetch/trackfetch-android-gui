@@ -82,7 +82,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetSettings() {
         settings.resetToDefaults()
-        _settingsMessage.value = "Defaults restored (not saved yet)"
+        saveSettings(settings.values.value)
     }
 
     fun clearHistory() {

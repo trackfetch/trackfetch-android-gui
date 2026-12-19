@@ -4,9 +4,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,13 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -46,14 +41,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.trackfetch.android.BuildConfig
+import com.trackfetch.android.R
 import com.trackfetch.android.engine.NativeToolInfo
 import com.trackfetch.android.engine.ToolReport
 import com.trackfetch.android.engine.YtDlpInfo
+import com.trackfetch.android.ui.components.AppCard
+import com.trackfetch.android.ui.components.ScreenHeader
 
 @Composable
 fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
@@ -70,69 +70,47 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "header") {
-            Column {
-                Text(
-                    "About",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    "Real versions, real tools, real status.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            ScreenHeader(
+                title = "About",
+                subtitle = "Versions, bundled tools and runtime status.",
+            )
         }
 
         item(key = "hero") {
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            AppCard {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(56.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Rounded.GraphicEq,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(30.dp),
-                                )
-                            }
-                        }
-                        Column(Modifier.padding(start = 14.dp)) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_brand),
+                            contentDescription = null,
+                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
+                        )
+                        Column(Modifier.padding(start = 12.dp)) {
                             Text(
                                 "trackfetch for Android",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
                                 "Version ${BuildConfig.VERSION_NAME}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        InfoChip(
+                        StatusPill(
                             label = "Client ${BuildConfig.VERSION_NAME.substringBefore('-')}",
-                            container = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.55f),
-                            content = MaterialTheme.colorScheme.onPrimaryContainer,
+                            container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            content = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        InfoChip(
+                        StatusPill(
                             label = "Engine ${BuildConfig.TRACKFETCH_VERSION}",
-                            container = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.55f),
-                            content = MaterialTheme.colorScheme.onPrimaryContainer,
+                            container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            content = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Text(
@@ -140,14 +118,14 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                             if (BuildConfig.ALLOW_RUNTIME_CODE_UPDATE) "enabled: only the pure-Python yt-dlp package can update at runtime."
                             else "disabled in this build.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
 
         item(key = "tools") {
-            SectionCard(
+            AboutSection(
                 title = "Native tools",
                 subtitle = "Bundled arm64-v8a binaries inside the APK.",
                 trailing = {
@@ -158,7 +136,7 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             ) {
                 if (tools == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                         Text(
                             "Checking ffmpeg, ffprobe and deno…",
                             style = MaterialTheme.typography.bodySmall,
@@ -173,7 +151,7 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         }
 
         item(key = "ytdlp") {
-            SectionCard(
+            AboutSection(
                 title = "yt-dlp",
                 subtitle = "Audio search and downloads run in-process through yt_dlp.main.",
             ) {
@@ -181,8 +159,8 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 FilledTonalButton(
                     onClick = { viewModel.updateYtdlp() },
                     enabled = !busy && BuildConfig.ALLOW_RUNTIME_CODE_UPDATE,
-                    shape = CircleShape,
-                    modifier = Modifier.padding(top = 12.dp).height(48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.padding(top = 12.dp).height(44.dp),
                 ) {
                     AnimatedContent(
                         targetState = busy,
@@ -192,7 +170,7 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (isBusy) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp,
                                 )
                             } else {
@@ -207,7 +185,7 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     message?.let {
                         val failed = it.startsWith("Update failed")
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             color = if (failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
                             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                         ) {
@@ -215,13 +193,13 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                                 it,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (failed) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.padding(10.dp),
                             )
                         }
                     }
                 }
                 Text(
-                    "Updates download the pure-Python yt-dlp wheel from PyPI, verify its SHA-256 and keep the previous copy as a fallback. ffmpeg, ffprobe and deno never change at runtime.",
+                    "Updates download the pure-Python yt-dlp wheel from PyPI, verify its SHA-256 and keep the bundled copy as a fallback. ffmpeg, ffprobe and deno never change at runtime.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 10.dp),
@@ -230,17 +208,17 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         }
 
         item(key = "log") {
-            SectionCard(
+            AboutSection(
                 title = "Last run log",
                 subtitle = if (log.isEmpty()) "No runs yet." else "The most recent ${log.size} lines.",
             ) {
                 if (log.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             log.forEach { line ->
                                 Text(
                                     line,
@@ -258,36 +236,25 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun InfoChip(label: String, container: Color, content: Color) {
-    Surface(shape = CircleShape, color = container) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = content,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
+private fun StatusPill(label: String, container: Color, content: Color) {
+    com.trackfetch.android.ui.components.StatusPill(text = label, container = container, content = content)
 }
 
 @Composable
-private fun SectionCard(
+private fun AboutSection(
     title: String,
     subtitle: String,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Card(
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(18.dp)) {
+    AppCard {
+        Column(Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge)
+                    Text(title, style = MaterialTheme.typography.titleMedium)
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall,
@@ -304,7 +271,7 @@ private fun SectionCard(
 
 @Composable
 private fun ToolStatus(report: ToolReport) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ToolRow(report.ffmpeg)
         ToolRow(report.ffprobe)
         ToolRow(report.deno)
@@ -315,9 +282,9 @@ private fun ToolStatus(report: ToolReport) {
 private fun ToolRow(tool: NativeToolInfo) {
     val good = tool.present
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = if (good) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
-        else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+        shape = MaterialTheme.shapes.medium,
+        color = if (good) MaterialTheme.colorScheme.surfaceContainerHigh
+        else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -376,7 +343,7 @@ private fun ToolRow(tool: NativeToolInfo) {
 private fun YtDlpStatus(info: YtDlpInfo?) {
     if (info == null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
             Text(
                 "Checking yt-dlp…",
                 style = MaterialTheme.typography.bodySmall,
@@ -390,15 +357,20 @@ private fun YtDlpStatus(info: YtDlpInfo?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Rounded.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(
+                Icons.Rounded.Terminal,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
             Text(
                 info.version ?: "unknown version",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontFamily = FontFamily.Monospace,
             )
-            InfoChip(
-                label = if (info.updated) "updated copy" else "bundled",
-                container = if (info.updated) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+            com.trackfetch.android.ui.components.StatusPill(
+                text = if (info.updated) "updated copy" else "bundled",
+                container = if (info.updated) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                 content = if (info.updated) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
