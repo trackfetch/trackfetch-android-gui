@@ -5,6 +5,11 @@ name: Build & Release
 # vX.Y.Z-W.W.W tag yet. A new trackfetch release triggers this workflow through
 # repository_dispatch (or the six-hourly schedule fallback) and bumps only the
 # embedded trackfetchVersion; clientVersion stays unchanged.
+#
+# When a Dependabot update is merged, the client patch version is bumped
+# automatically (0.1.x -> 0.1.x+1) and released unless the current version has
+# no tag yet. GITHUB_TOKEN may not create a tag on a commit that edits
+# .github/workflows/, so the bump commit only touches version.properties.
 on:
   push:
     branches: [main, master]
@@ -42,12 +47,90 @@ jobs:
         with:
           fetch-depth: 0
 
+      - id: dependabot
+        name: Detect Dependabot dependency update
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          bump=false
+          if [ "$EVENT_NAME" = "push" ] \
+            && [ -n "$BEFORE" ] \
+            && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git log --format='%an <%ae>' "$BEFORE..$HEAD_SHA" | grep -qi dependabot \
+              && git diff --name-only "$BEFORE...$HEAD_SHA" -- \
+                gradle/libs.versions.toml \
+                gradle/wrapper/gradle-wrapper.properties \
+                gradle/wrapper/gradle-wrapper.jar \
+                build.gradle.kts \
+                app/build.gradle.kts \
+                settings.gradle.kts \
+                gradle.properties \
+                .github/workflows | grep -q .; then
+              bump=true
+            fi
+          fi
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+
+      - id: current
+        name: Check current version
+        run: |
+          set -euo pipefail
+          source version.properties
+          version="${clientVersion}-${trackfetchVersion}"
+          echo "tagged=$(git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - id: bump
+        name: Bump client patch version for Dependabot update
+        if: steps.dependabot.outputs.bump == 'true' && steps.current.outputs.tagged == 'true'
+        run: |
+          set -euo pipefail
+          source version.properties
+          new_client=$(python3 - "$clientVersion" <<'PY'
+          import re
+          import sys
+
+          client = sys.argv[1]
+          match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", client)
+          if not match:
+              raise SystemExit(f"Invalid clientVersion: {client!r}")
+          major, minor, patch = map(int, match.groups())
+          print(f"{major}.{minor}.{patch + 1}")
+          PY
+          )
+          python3 - "$new_client" <<'PY'
+          import re
+          import sys
+
+          client = sys.argv[1]
+          path = "version.properties"
+          text = open(path, encoding="utf-8").read()
+          text, count = re.subn(
+              r"(?m)^clientVersion=.*$", f"clientVersion={client}", text
+          )
+          if count != 1:
+              raise SystemExit("clientVersion not found in version.properties")
+          with open(path, "w", encoding="utf-8") as handle:
+              handle.write(text)
+          PY
+          new_version="${new_client}-${trackfetchVersion}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.properties
+          git commit -m "release: bump version to $new_version"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "version=$new_version" >> "$GITHUB_OUTPUT"
+
       - id: check
         name: Resolve version and update trackfetch pin
         env:
           EVENT_NAME: ${{ github.event_name }}
           DISPATCH_VERSION: ${{ github.event.client_payload.version }}
           INPUT_VERSION: ${{ inputs.trackfetch_version }}
+          BUMPED_VERSION: ${{ steps.bump.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail

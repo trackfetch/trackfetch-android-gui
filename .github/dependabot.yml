@@ -18,6 +18,10 @@ updates:
       - dependency-name: "com.android.application"
         update-types:
           - "version-update:semver-major"
+      # Gradle 9.6+ removed internal APIs AGP 8.x still needs.
+      - dependency-name: "gradle-wrapper"
+        update-types:
+          - "version-update:semver-major"
       # Compose BOM 2026.12 (Material3 1.5) and navigation 2.10 require
       # AGP 9/compileSdk 37 as well. Patch updates remain enabled.
       - dependency-name: "androidx.compose:compose-bom"
