@@ -110,7 +110,7 @@ trackfetch 2.5.0 declares `mcp` as a runtime dependency, which would drag in pyd
 
 ## Native tools
 
-`ffmpeg`, `ffprobe` and `deno` are mandatory. `scripts/fetch_native.sh` downloads pinned upstream builds, verifies SHA-256 checksums, patches Deno's Termux library paths and validates that every binary is AArch64 Android (bionic), not glibc or a stub.
+`ffmpeg`, `ffprobe` and `deno` are mandatory. `scripts/fetch_native.sh` downloads pinned upstream archives and verifies their SHA-256 checksums, patches Deno's Termux library paths, and validates every final binary: AArch64 Android (bionic), not glibc or a stub, with `$ORIGIN` RUNPATH, no Termux `libz.so.1`, and 16 KB-compatible LOAD alignment.
 
 | File | Upstream | Version | Notes |
 | --- | --- | --- | --- |

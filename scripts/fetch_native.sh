@@ -5,8 +5,11 @@
 #   libdeno.so     (Deno 2.9.9, Termux aarch64 build, NDK r30, API 24+)
 #   libsqlite3.so  (runtime dependency of Deno, Termux build)
 #
-# All artefacts are pinned by URL and verified by SHA-256. They are installed
-# into app/src/main/jniLibs/arm64-v8a and intentionally NOT committed.
+# Upstream archives are pinned by URL and verified by SHA-256 before
+# extraction. Patched ELF outputs are validated semantically (AArch64 Android
+# bionic, RUNPATH, NEEDED libraries, 16 KB-compatible LOAD alignment) because
+# different patchelf versions can produce different but equivalent bytes.
+# Installed binaries live in app/src/main/jniLibs/arm64-v8a and are NOT committed.
 #
 # Requirements: curl, ar, tar, xz, patchelf, coreutils (sha256sum).
 set -euo pipefail
@@ -25,13 +28,6 @@ DENO_SHA="85e3a79df11b1f55cfe9ddd5263818086fb0f77168bf243532e3fbd9575bd9f8"
 
 SQLITE_URL="https://packages.termux.dev/apt/termux-main/pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb"
 SQLITE_SHA="0c8374c392f60b43eb61437dae1b30d1a45807960a6b80f356a398b6b722ea3a"
-
-# Hashes of the final installed files (after extraction / patchelf), so a
-# different toolchain or republished upstream archive cannot slip through.
-OUT_FFMPEG_SHA="95ba95b7e9695ada2bd9c77e31178bf84aadf96e2add83043c7dbf0f3010b5b6"
-OUT_FFPROBE_SHA="9b0abd6a1ab292971133f2a7517b8a0aa11b60964f93fcfb487e343075b6dc89"
-OUT_DENO_SHA="95a94b6ac04439f6856a7fd646055f9c5ad7c46ef1cd3a7075f94739dc0c8491"
-OUT_SQLITE_SHA="2993db1011f11fcbce36a1c9b589302f400df2a6f359965abe279fb1e97d34e7"
 
 for tool in curl ar tar xz patchelf sha256sum readelf; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -99,12 +95,44 @@ if ! readelf -l "$DEST/libdeno.so" | grep -q '/system/bin/linker64'; then
     exit 1
 fi
 
-if [[ -n "$OUT_FFMPEG_SHA" ]]; then
-    printf '%s  %s\n' "$OUT_FFMPEG_SHA"  "$DEST/libffmpeg.so" \
-                      "$OUT_FFPROBE_SHA" "$DEST/libffprobe.so" \
-                      "$OUT_DENO_SHA"    "$DEST/libdeno.so" \
-                      "$OUT_SQLITE_SHA"  "$DEST/libsqlite3.so" | sha256sum -c -
-fi
+verify_patched_so() {
+    local file="$1"
+    local dynamic
+    dynamic="$(readelf -d "$file")"
+    if grep -Fq 'libz.so.1' <<<"$dynamic"; then
+        echo "error: $file still needs Termux libz.so.1" >&2
+        exit 1
+    fi
+    if ! grep -Fq 'Shared library: [libz.so]' <<<"$dynamic"; then
+        echo "error: $file does not need system libz.so" >&2
+        exit 1
+    fi
+    if ! grep -Fq 'Library runpath: [$ORIGIN]' <<<"$dynamic"; then
+        echo "error: $file RUNPATH is not \$ORIGIN" >&2
+        exit 1
+    fi
+    local align
+    while read -r align; do
+        align="${align#0x}"
+        if (( 16#$align < 0x4000 )); then
+            echo "error: $file has LOAD alignment 0x$align (< 16 KB)" >&2
+            exit 1
+        fi
+    done < <(readelf -lW "$file" | awk '/LOAD/{print $NF}')
+}
 
+verify_patched_so "$DEST/libdeno.so"
+verify_patched_so "$DEST/libsqlite3.so"
+for file in "$DEST"/lib*.so; do
+    while read -r align; do
+        align="${align#0x}"
+        if (( 16#$align < 0x4000 )); then
+            echo "error: $file has LOAD alignment 0x$align (< 16 KB)" >&2
+            exit 1
+        fi
+    done < <(readelf -lW "$file" | awk '/LOAD/{print $NF}')
+done
+
+sha256sum "$DEST"/lib*.so
 ls -lh "$DEST"/lib*.so
 echo "Native tools ready in $DEST"
