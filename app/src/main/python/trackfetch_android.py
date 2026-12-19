@@ -194,8 +194,12 @@ def _install_lyrics_fallback():
     only when it finds nothing, retry with trailing bracketed title notes
     stripped and, as a last resort, by track title alone.
     """
-    from trackfetch.core import pipeline
-    from trackfetch.metadata import lyrics as lyrics_mod
+    try:
+        from trackfetch.core import pipeline
+        from trackfetch.metadata import lyrics as lyrics_mod
+    except ImportError:
+        # Host-side tests may run without the engine's optional runtime deps.
+        return
 
     if getattr(lyrics_mod, "_android_fallback_installed", False):
         return

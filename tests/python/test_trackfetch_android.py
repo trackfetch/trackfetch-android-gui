@@ -6,6 +6,7 @@ Run from the repository root with the sibling engine checkout on PYTHONPATH:
     PYTHONPATH=../trackfetch/src python3 -m unittest discover -s tests/python
 """
 
+import importlib.util
 import json
 import os
 import sys
@@ -96,6 +97,11 @@ class WrapperTests(unittest.TestCase):
                 self.assertTrue(os.path.isdir(path), path)
 
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("mutagen") is not None
+        and importlib.util.find_spec("requests") is not None,
+        "engine runtime dependencies are not installed",
+    )
     def test_lyrics_fallback_accepts_parenthetical_lrclib_titles(self):
         wrapper._install_lyrics_fallback()
         wrapper._install_lyrics_fallback()  # idempotent
