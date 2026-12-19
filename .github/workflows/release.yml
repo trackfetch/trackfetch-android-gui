@@ -204,6 +204,8 @@ jobs:
           apk = sys.argv[1]
           with zipfile.ZipFile(apk) as archive:
               names = archive.namelist()
+              requirements = [archive.read(n) for n in names
+                              if n.startswith('assets/chaquopy/requirements-') and n.endswith('.imy')]
           required = {
               'lib/arm64-v8a/libffmpeg.so',
               'lib/arm64-v8a/libffprobe.so',
@@ -219,11 +221,10 @@ jobs:
           if other_abis:
               raise SystemExit(f'APK contains non-arm64 ABIs: {other_abis}')
           tops = set()
-          for name in names:
-              if name.startswith('assets/chaquopy/requirements-') and name.endswith('.imy'):
-                  with zipfile.ZipFile(io.BytesIO(archive.read(name))) as wheel:
-                      for member in wheel.namelist():
-                          tops.add(member.split('/')[0].lower())
+          for payload in requirements:
+              with zipfile.ZipFile(io.BytesIO(payload)) as wheel:
+                  for member in wheel.namelist():
+                      tops.add(member.split('/')[0].lower())
           forbidden = {'mcp', 'pydantic', 'pydantic_core', 'cryptography', 'uvicorn',
                        'starlette', 'httpx', 'anyio', 'sse_starlette'}
           leaked = sorted(t for t in tops if t.split('-')[0] in forbidden)
