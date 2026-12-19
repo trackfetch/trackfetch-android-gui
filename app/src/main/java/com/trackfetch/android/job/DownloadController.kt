@@ -34,7 +34,8 @@ data class TrackItem(
 data class DownloadState(
     val phase: JobPhase = JobPhase.Idle,
     val tracks: List<TrackItem> = emptyList(),
-    val current: Int = 0,
+    /** Finished tracks (successful, skipped or failed), never the one in flight. */
+    val completed: Int = 0,
     val total: Int = 0,
     val message: String? = null,
     val summary: EngineRunResult? = null,
@@ -125,10 +126,13 @@ class DownloadController(
             return
         }
 
-        val parsed = engine.parseSongs(lines).getOrElse {
+        val parsedAll = engine.parseSongs(lines).getOrElse {
             fail(it.message ?: "Could not parse the song list")
             return
         }
+        // The engine removes duplicate songs before running; mirror that here so
+        // track indexes and progress totals stay aligned with emitted events.
+        val parsed = parsedAll.distinctBy { it.first to it.second }
 
         val config = settings.buildConfig(schema)
         val validated = engine.validate(config).getOrElse {
@@ -180,65 +184,11 @@ class DownloadController(
     }
 
     private fun handleEvent(event: EngineEvent) {
-        when (event) {
-            is EngineEvent.Started -> {
-                _state.value = _state.value.copy(
-                    phase = JobPhase.Running,
-                    total = event.total,
-                    log = (_state.value.log + "Started: ${event.total} song(s)").takeLast(300),
-                )
-            }
-
-            is EngineEvent.TrackStarted -> {
-                _state.value = _state.value.copy(
-                    current = event.index,
-                    tracks = updateTrack(event.index) { it.copy(status = TrackStatus.Running, reason = null) },
-                )
-            }
-
-            is EngineEvent.TrackFinished -> {
-                _state.value = _state.value.copy(
-                    current = event.index,
-                    tracks = updateTrack(event.index) {
-                        it.copy(status = event.status, reason = event.reason)
-                    },
-                    log = (_state.value.log + buildString {
-                        append("[${event.index}/${event.total}] ")
-                        append(event.artist).append(" - ").append(event.title).append(": ")
-                        append(event.status.name.lowercase())
-                        if (!event.reason.isNullOrBlank()) append(" (").append(event.reason).append(')')
-                    }).takeLast(300),
-                )
-                if (event.status == TrackStatus.Done) {
-                    scope.launch { importCompleted() }
-                }
-            }
-
-            is EngineEvent.Finished -> {
-                _state.value = _state.value.copy(
-                    summary = EngineRunResult(
-                        ok = true,
-                        error = null,
-                        cancelled = event.cancelled,
-                        success = event.success,
-                        skipped = event.skipped,
-                        failed = event.failed,
-                        total = event.total,
-                    ),
-                    log = (_state.value.log + buildString {
-                        append("Finished: ")
-                        append(event.success).append(" ok, ")
-                        append(event.skipped).append(" skipped, ")
-                        append(event.failed).append(" failed")
-                        if (event.cancelled) append(" (cancelled)")
-                    }).takeLast(300),
-                )
-            }
+        _state.value = _state.value.reduce(event)
+        if (event is EngineEvent.TrackFinished && event.status == TrackStatus.Done) {
+            scope.launch { importCompleted() }
         }
     }
-
-    private fun updateTrack(index: Int, transform: (TrackItem) -> TrackItem): List<TrackItem> =
-        _state.value.tracks.map { if (it.index == index) transform(it) else it }
 
     private suspend fun importCompleted() = importMutex.withLock {
         val target = output.target(settings.outputTreeUri)

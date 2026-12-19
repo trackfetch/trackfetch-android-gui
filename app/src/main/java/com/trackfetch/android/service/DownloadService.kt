@@ -52,7 +52,7 @@ class DownloadService : Service() {
             return START_NOT_STICKY
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification(DownloadState()))
+        startForeground(NOTIFICATION_ID, buildNotification(DownloadState(phase = JobPhase.Preparing)))
         observeJob?.cancel()
         observeJob = scope.launch {
             controller().state.collectLatest { state ->
@@ -107,7 +107,7 @@ class DownloadService : Service() {
 
         val text = when (state.phase) {
             JobPhase.Preparing -> getString(R.string.notification_preparing)
-            JobPhase.Running -> getString(R.string.notification_progress, state.current, state.total)
+            JobPhase.Running -> getString(R.string.notification_progress, state.completed, state.total)
             JobPhase.Stopping -> getString(R.string.notification_stopping)
             else -> getString(R.string.notification_finished)
         }
@@ -122,7 +122,7 @@ class DownloadService : Service() {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
 
         if (state.total > 0) {
-            builder.setProgress(state.total, state.current.coerceAtMost(state.total), false)
+            builder.setProgress(state.total, state.completed.coerceIn(0, state.total), false)
         }
 
         if (state.phase == JobPhase.Stopping) {

@@ -136,7 +136,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val running = state.phase == JobPhase.Preparing || state.phase == JobPhase.Running || state.phase == JobPhase.Stopping
     val songCount = songText.lines().count { it.isNotBlank() && !it.trim().startsWith("#") }
     val progress by animateFloatAsState(
-        targetValue = if (state.total == 0) 0f else state.current.toFloat() / state.total,
+        targetValue = if (state.total == 0) 0f else state.completed.toFloat() / state.total,
         animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
         label = "progress",
     )
@@ -335,13 +335,13 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                if (state.total > 0) "${state.current} / ${state.total}" else "—",
+                                if (state.total > 0) "${state.completed} / ${state.total}" else "—",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
                         LinearProgressIndicator(
-                            progress = { if (state.phase == JobPhase.Finished) 1f else progress },
+                            progress = { if (state.total == 0) 0f else progress.coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -664,7 +664,11 @@ private fun progressLabel(state: DownloadState): String = when (state.phase) {
     JobPhase.Preparing -> "Preparing queue…"
     JobPhase.Running -> "Downloading and tagging"
     JobPhase.Stopping -> "Finishing current track…"
-    JobPhase.Finished -> "All done"
+    JobPhase.Finished -> when {
+        state.summary?.cancelled == true -> "Run stopped"
+        state.message != null -> "Run failed"
+        else -> "All done"
+    }
     JobPhase.Idle -> "Idle"
 }
 
