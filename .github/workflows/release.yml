@@ -38,7 +38,7 @@ jobs:
       release: ${{ steps.check.outputs.release }}
       sha: ${{ steps.check.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -130,7 +130,7 @@ jobs:
     if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
@@ -145,7 +145,7 @@ jobs:
           python-version: "3.13"
 
       - name: Check out trackfetch at the release tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: trackfetch/trackfetch
           path: trackfetch
