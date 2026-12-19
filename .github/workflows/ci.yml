@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read version
         id: version
@@ -25,7 +25,7 @@ jobs:
           echo "client_version=$clientVersion" >> "$GITHUB_OUTPUT"
           echo "trackfetch_version=$trackfetchVersion" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -35,7 +35,7 @@ jobs:
           python-version: "3.13"
 
       - name: Check out trackfetch at the pinned tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: trackfetch/trackfetch
           path: trackfetch
@@ -97,7 +97,7 @@ jobs:
           PY
 
       - name: Upload debug and release APKs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trackfetch-android-apks
           path: |

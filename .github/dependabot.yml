@@ -4,7 +4,35 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      gradle-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # AGP 9 requires compileSdk 37 and the built-in Kotlin migration;
+      # Chaquopy and the current SDK target are still on AGP 8.x.
+      - dependency-name: "com.android.application"
+        update-types:
+          - "version-update:semver-major"
+      # Compose BOM 2026.12 (Material3 1.5) and navigation 2.10 require
+      # AGP 9/compileSdk 37 as well. Patch updates remain enabled.
+      - dependency-name: "androidx.compose:compose-bom"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+      - dependency-name: "androidx.navigation:navigation-compose"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

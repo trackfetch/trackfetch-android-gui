@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.ru.md">Русский</a>
+  <b>English</b> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
@@ -51,6 +51,7 @@ Sideload the APK and allow installation from your file manager or browser. Verif
 - **Foreground service.** Downloads run in a `dataSync` foreground service with a progress notification and Android 15 timeout handling.
 - **yt-dlp updates.** The About screen can download a pure-Python yt-dlp wheel from PyPI, verify its SHA-256, activate it ahead of the bundled copy, and fall back silently if anything fails. A build flag can disable runtime code updates for a future Play flavour.
 - **Honest About screen.** Shows real client/engine versions, real tool versions/status, the active yt-dlp version, and the last log.
+- **Material Expressive UI.** Large rounded cards, animated navigation, a hero download screen and a searchable, grouped settings editor that keeps unsaved changes visible.
 
 ## Permissions and privacy
 

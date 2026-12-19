@@ -157,7 +157,7 @@ chaquopy {
             install("spotipy==2.25.2")
             install("redis==6.4.0")
             install("Unidecode==1.4.0")
-            install("yt-dlp==2025.11.12")
+            install("yt-dlp==2026.12.12")
         }
     }
 }
@@ -179,7 +179,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

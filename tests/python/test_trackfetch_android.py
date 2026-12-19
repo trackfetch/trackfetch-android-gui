@@ -95,6 +95,63 @@ class WrapperTests(unittest.TestCase):
             for path in env.values():
                 self.assertTrue(os.path.isdir(path), path)
 
+    def test_subprocess_shim_keeps_popen_subclassable_and_redirects_only_ytdlp(self):
+        import subprocess
+        import types
+
+        wrapper._install_subprocess_shim()
+
+        # yt_dlp.utils subclasses subprocess.Popen at import time; the shim must
+        # remain a real class, not a function replacing Popen.
+        self.assertIsInstance(subprocess.Popen, type)
+        self.assertIs(subprocess.Popen.__mro__[1], wrapper._real_popen)
+
+        class CustomPopen(subprocess.Popen):
+            pass
+
+        self.assertTrue(issubclass(CustomPopen, wrapper._real_popen))
+
+        # Ordinary commands still execute as real subprocesses.
+        result = subprocess.run(
+            [sys.executable, "-c", "print('native-ok')"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(result.stdout.strip(), "native-ok")
+
+        # Only yt-dlp commands are routed through yt_dlp.main in-process.
+        fake = types.ModuleType("yt_dlp")
+        calls = []
+
+        def fake_main(argv):
+            calls.append(list(argv))
+            print("fake-ytdlp-output")
+            return 0
+
+        fake.main = fake_main  # type: ignore[attr-defined]
+        old_modules = {
+            name: module
+            for name, module in list(sys.modules.items())
+            if name == "yt_dlp" or name.startswith("yt_dlp.")
+        }
+        for name in list(old_modules):
+            del sys.modules[name]
+        sys.modules["yt_dlp"] = fake
+        try:
+            redirected = subprocess.run(
+                ["yt-dlp", "--version"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(redirected.returncode, 0)
+            self.assertEqual(redirected.stdout.strip(), "fake-ytdlp-output")
+            self.assertEqual(calls, [["--version"]])
+        finally:
+            sys.modules.pop("yt_dlp", None)
+            sys.modules.update(old_modules)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -463,10 +463,24 @@ class _InProcessPopen:
         return False
 
 
-def _shim_popen(*args, **kwargs):
-    if _is_ytdlp_command(args[0] if args else kwargs.get("args")):
-        return _InProcessPopen(*args, **kwargs)
-    return _real_popen(*args, **kwargs)
+class _ShimPopen(_real_popen):
+    """Drop-in ``subprocess.Popen`` replacement that stays a real class.
+
+    Third-party code (notably ``yt_dlp.utils.Popen``) subclasses
+    ``subprocess.Popen`` at import time, so it must remain a class. Only
+    commands whose executable is ``yt-dlp`` are redirected in-process; every
+    other command (ffmpeg, ffprobe, deno) keeps normal subprocess semantics.
+    """
+
+    def __new__(cls, args, *pargs, **kwargs):
+        command = kwargs.get("args", args)
+        if _is_ytdlp_command(command):
+            return _InProcessPopen(command, *pargs, **kwargs)
+        return super().__new__(cls)
+
+    def __init__(self, args, *pargs, **kwargs):
+        # Not reached for in-process yt-dlp: __new__ returned another type.
+        super().__init__(args, *pargs, **kwargs)
 
 
 def _shim_run(*args, **kwargs):
@@ -498,6 +512,6 @@ def _install_subprocess_shim():
     global _shim_installed
     if _shim_installed:
         return
-    subprocess.Popen = _shim_popen
+    subprocess.Popen = _ShimPopen
     subprocess.run = _shim_run
     _shim_installed = True

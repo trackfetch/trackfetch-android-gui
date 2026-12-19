@@ -85,6 +85,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _settingsMessage.value = "Defaults restored (not saved yet)"
     }
 
+    fun clearHistory() {
+        viewModelScope.launch { container.history.clear() }
+    }
+
     fun setOutputFolder(uri: String?) {
         settings.setOutputTreeUri(uri)
     }
