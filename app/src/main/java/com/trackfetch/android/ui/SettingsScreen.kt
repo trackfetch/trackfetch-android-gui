@@ -282,7 +282,7 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().animateItem(),
                 ) {
                     Text(
                         text,
@@ -307,7 +307,7 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         if (matchCount == 0) {
             item(key = "no-results") {
-                AppCard {
+                AppCard(modifier = Modifier.animateItem()) {
                     Column(
                         Modifier.fillMaxWidth().padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -345,6 +345,7 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         spec = key,
                         value = edited[key.name] ?: "",
                         onChange = { edited[key.name] = it },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -362,8 +363,13 @@ fun SettingsScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SettingCard(spec: ConfigKeySpec, value: String, onChange: (String) -> Unit) {
-    AppCard(modifier = Modifier.animateContentSize()) {
+private fun SettingCard(
+    spec: ConfigKeySpec,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AppCard(modifier = modifier.animateContentSize()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

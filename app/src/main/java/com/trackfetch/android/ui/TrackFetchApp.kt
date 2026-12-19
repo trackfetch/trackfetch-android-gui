@@ -2,6 +2,10 @@ package com.trackfetch.android.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +91,13 @@ fun TrackFetchApp(viewModel: AppViewModel = viewModel()) {
 
 @Composable
 private fun BootLoading() {
+    val pulse = rememberInfiniteTransition(label = "brandPulse")
+    val scale by pulse.animateFloat(
+        initialValue = 0.97f,
+        targetValue = 1.03f,
+        animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Reverse),
+        label = "brandScale",
+    )
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().padding(32.dp),
@@ -95,7 +107,13 @@ private fun BootLoading() {
             Image(
                 painter = painterResource(R.drawable.ic_brand),
                 contentDescription = null,
-                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)),
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
             )
             Spacer(Modifier.height(20.dp))
             Text(

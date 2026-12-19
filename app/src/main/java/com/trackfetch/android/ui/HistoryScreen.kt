@@ -2,6 +2,8 @@ package com.trackfetch.android.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -103,7 +106,7 @@ fun HistoryScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 title = "History",
                 subtitle = "Recent runs, saved on this device.",
                 trailing = {
-                    if (runs.isNotEmpty()) {
+                    AnimatedVisibility(visible = runs.isNotEmpty()) {
                         OutlinedButton(
                             onClick = { confirmClear = true },
                             shape = MaterialTheme.shapes.medium,
@@ -119,7 +122,7 @@ fun HistoryScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         if (runs.isEmpty()) {
             item(key = "empty") {
-                AppCard {
+                AppCard(modifier = Modifier.animateItem()) {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -162,7 +165,7 @@ fun HistoryScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 val success = runs.sumOf { it.success }
                 val skipped = runs.sumOf { it.skipped }
                 val failed = runs.sumOf { it.failed }
-                AppCard {
+                AppCard(modifier = Modifier.animateItem()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             "Across ${runs.size} run${if (runs.size == 1) "" else "s"}",
@@ -198,21 +201,26 @@ fun HistoryScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 }
             }
             items(runs, key = { it.id }) { run ->
-                RunCard(run)
+                RunCard(run, modifier = Modifier.animateItem())
             }
         }
     }
 }
 
 @Composable
-private fun RunCard(run: RunRecord) {
+private fun RunCard(run: RunRecord, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
+        label = "runChevron",
+    )
     val accent = when {
         run.failed > 0 && run.success == 0 -> MaterialTheme.colorScheme.error
         run.cancelled -> MaterialTheme.colorScheme.secondary
         else -> MaterialTheme.colorScheme.tertiary
     }
-    AppCard(modifier = Modifier.animateContentSize()) {
+    AppCard(modifier = modifier.animateContentSize()) {
         Column(
             Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -238,10 +246,10 @@ private fun RunCard(run: RunRecord) {
                     )
                 }
                 Icon(
-                    if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    Icons.Rounded.ExpandMore,
                     contentDescription = if (expanded) "Collapse run" else "Expand run",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp).rotate(chevronRotation),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

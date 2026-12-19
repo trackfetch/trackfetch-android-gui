@@ -95,6 +95,26 @@ class WrapperTests(unittest.TestCase):
             for path in env.values():
                 self.assertTrue(os.path.isdir(path), path)
 
+
+    def test_lyrics_fallback_accepts_parenthetical_lrclib_titles(self):
+        wrapper._install_lyrics_fallback()
+        wrapper._install_lyrics_fallback()  # idempotent
+        from trackfetch.metadata import lyrics as lyrics_mod
+
+        results = [
+            {
+                "trackName": "Мёртвый Анархист (Из сериала «Король и Шут»)",
+                "artistName": "Король и Шут",
+                "duration": 272.0,
+                "plainLyrics": "line one\nline two",
+                "syncedLyrics": "[00:01.00]line one\n[00:02.00]line two",
+            }
+        ]
+        selected = lyrics_mod.select_lyrics(results, "Король и Шут", "Мёртвый Анархист")
+        self.assertIsNotNone(selected)
+        self.assertTrue(selected["synced"])
+        self.assertEqual(selected["score"], 1.0)
+
     def test_subprocess_shim_keeps_popen_subclassable_and_redirects_only_ytdlp(self):
         import subprocess
         import types

@@ -1,7 +1,14 @@
 package com.trackfetch.android.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -43,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +75,13 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { viewModel.refreshAbout() }
 
     val log = lastRun?.log?.takeLast(60) ?: history.firstOrNull()?.log?.takeLast(60).orEmpty()
+    val spin = rememberInfiniteTransition(label = "refreshSpin")
+    val spinAngle by spin.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+        label = "refreshAngle",
+    )
 
     LazyColumn(
         modifier = modifier.fillMaxSize().statusBarsPadding(),
@@ -81,7 +96,7 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         }
 
         item(key = "hero") {
-            AppCard {
+            AppCard(modifier = Modifier.animateItem()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
@@ -128,24 +143,31 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             AboutSection(
                 title = "Native tools",
                 subtitle = "Bundled arm64-v8a binaries inside the APK.",
+                modifier = Modifier.animateItem(),
                 trailing = {
                     IconButton(onClick = { viewModel.refreshAbout() }, enabled = !busy) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh tool status")
+                        Icon(
+                            Icons.Rounded.Refresh,
+                            contentDescription = "Refresh tool status",
+                            modifier = Modifier.graphicsLayer { rotationZ = if (busy) spinAngle else 0f },
+                        )
                     }
                 },
             ) {
-                if (tools == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                        Text(
-                            "Checking ffmpeg, ffprobe and deno…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 10.dp),
-                        )
+                Crossfade(targetState = tools, animationSpec = tween(280), label = "toolsReport") { report ->
+                    if (report == null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                            Text(
+                                "Checking ffmpeg, ffprobe and deno…",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                        }
+                    } else {
+                        ToolStatus(report)
                     }
-                } else {
-                    tools?.let { report -> ToolStatus(report) }
                 }
             }
         }
@@ -154,6 +176,7 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             AboutSection(
                 title = "yt-dlp",
                 subtitle = "Audio search and downloads run in-process through yt_dlp.main.",
+                modifier = Modifier.animateItem(),
             ) {
                 YtDlpStatus(ytdlp)
                 FilledTonalButton(
@@ -211,6 +234,7 @@ fun AboutScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             AboutSection(
                 title = "Last run log",
                 subtitle = if (log.isEmpty()) "No runs yet." else "The most recent ${log.size} lines.",
+                modifier = Modifier.animateItem(),
             ) {
                 if (log.isNotEmpty()) {
                     Surface(
@@ -244,10 +268,11 @@ private fun StatusPill(label: String, container: Color, content: Color) {
 private fun AboutSection(
     title: String,
     subtitle: String,
+    modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    AppCard {
+    AppCard(modifier = modifier) {
         Column(Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

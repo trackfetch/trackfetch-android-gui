@@ -20,6 +20,7 @@ import contextlib
 import json
 import os
 import queue
+import re
 import signal
 import subprocess
 import sys
@@ -177,6 +178,79 @@ def activate_ytdlp_update(path: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Lyrics fallback
+# ---------------------------------------------------------------------------
+
+_LYRICS_BRACKETS_RE = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]\s*$")
+
+
+def _install_lyrics_fallback():
+    """Improve LRCLIB hit rate without changing the engine package itself.
+
+    Some Russian/Ukrainian titles are published on LRCLIB with a trailing
+    parenthetical (for example a TV-series note) or under a transliterated
+    artist name. The engine's strict metadata scorer rejects those even when
+    the artist and base title match. Try the engine's normal lookup first;
+    only when it finds nothing, retry with trailing bracketed title notes
+    stripped and, as a last resort, by track title alone.
+    """
+    from trackfetch.core import pipeline
+    from trackfetch.metadata import lyrics as lyrics_mod
+
+    if getattr(lyrics_mod, "_android_fallback_installed", False):
+        return
+
+    original_select = lyrics_mod.select_lyrics
+
+    def select_with_stripped_brackets(results, artist, title, duration=None, *args, **kwargs):
+        selected = original_select(results, artist, title, duration, *args, **kwargs)
+        if selected is not None:
+            return selected
+        cleaned = []
+        for item in results or []:
+            if not isinstance(item, dict):
+                continue
+            candidate = dict(item)
+            track_name = candidate.get("trackName")
+            if isinstance(track_name, str):
+                candidate["trackName"] = _LYRICS_BRACKETS_RE.sub("", track_name).strip()
+            cleaned.append(candidate)
+        if not cleaned:
+            return None
+        return original_select(cleaned, artist, title, duration, *args, **kwargs)
+
+    lyrics_mod.select_lyrics = select_with_stripped_brackets
+
+    original_fetch = pipeline.fetch_lyrics
+
+    def fetch_with_title_fallback(artist, title, runtime=None, timeout=None, duration=None):
+        selected = original_fetch(
+            artist,
+            title,
+            runtime,
+            **({"timeout": timeout} if timeout is not None else {}),
+            duration=duration,
+        )
+        if selected is not None:
+            return selected
+        if artist and title:
+            try:
+                return original_fetch(
+                    "",
+                    title,
+                    runtime,
+                    **({"timeout": timeout} if timeout is not None else {}),
+                    duration=duration,
+                )
+            except Exception:
+                return None
+        return None
+
+    pipeline.fetch_lyrics = fetch_with_title_fallback
+    lyrics_mod._android_fallback_installed = True
+
+
+# ---------------------------------------------------------------------------
 # Bridge calls
 # ---------------------------------------------------------------------------
 
@@ -232,6 +306,7 @@ def run_json(config_json: str, songs_json: str, emit) -> str:
         _cancel_event = event
 
     _install_subprocess_shim()
+    _install_lyrics_fallback()
 
     try:
         config = json.loads(config_json)

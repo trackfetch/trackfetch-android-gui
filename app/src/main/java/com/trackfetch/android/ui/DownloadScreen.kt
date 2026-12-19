@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -160,7 +161,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         }
 
         item(key = "composer") {
-            AppCard {
+            AppCard(modifier = Modifier.animateItem()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -322,7 +323,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         if (state.phase != JobPhase.Idle) {
             item(key = "progress") {
-                AppCard {
+                AppCard(modifier = Modifier.animateItem()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -355,7 +356,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             item(key = "summary") {
                 AppCard(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.animateContentSize(),
+                    modifier = Modifier.animateItem().animateContentSize(),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
@@ -405,7 +406,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 Card(
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().animateItem(),
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
@@ -437,7 +438,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 
         if (state.tracks.isEmpty()) {
             item(key = "empty") {
-                AppCard {
+                AppCard(modifier = Modifier.animateItem()) {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 26.dp, horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -481,7 +482,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 }
             }
             items(state.tracks, key = { it.index }) { track ->
-                TrackCard(track)
+                TrackCard(track, modifier = Modifier.animateItem())
             }
         }
 
@@ -492,7 +493,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                     onClick = { showLog = !showLog },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().animateItem(),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -522,7 +523,10 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     enter = expandVertically(tween(220)) + fadeIn(tween(180)),
                     exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
                 ) {
-                    AppCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    AppCard(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        modifier = Modifier.animateItem(),
+                    ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             state.log.takeLast(40).forEach { line ->
                                 Text(
@@ -541,14 +545,18 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TrackCard(track: TrackItem) {
-    val accent = when (track.status) {
-        TrackStatus.Running -> MaterialTheme.colorScheme.primary
-        TrackStatus.Done -> MaterialTheme.colorScheme.tertiary
-        TrackStatus.Failed -> MaterialTheme.colorScheme.error
-        TrackStatus.Skipped -> MaterialTheme.colorScheme.outline
-        TrackStatus.Pending -> MaterialTheme.colorScheme.outlineVariant
-    }
+private fun TrackCard(track: TrackItem, modifier: Modifier = Modifier) {
+    val accent by animateColorAsState(
+        targetValue = when (track.status) {
+            TrackStatus.Running -> MaterialTheme.colorScheme.primary
+            TrackStatus.Done -> MaterialTheme.colorScheme.tertiary
+            TrackStatus.Failed -> MaterialTheme.colorScheme.error
+            TrackStatus.Skipped -> MaterialTheme.colorScheme.outline
+            TrackStatus.Pending -> MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = tween(260),
+        label = "trackAccent",
+    )
     val badgeContent = when (track.status) {
         TrackStatus.Running -> MaterialTheme.colorScheme.onPrimary
         TrackStatus.Done -> MaterialTheme.colorScheme.onTertiary
@@ -556,15 +564,19 @@ private fun TrackCard(track: TrackItem) {
         TrackStatus.Skipped -> MaterialTheme.colorScheme.onSurfaceVariant
         TrackStatus.Pending -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val container = when (track.status) {
-        TrackStatus.Running -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-        TrackStatus.Failed -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
-    }
+    val container by animateColorAsState(
+        targetValue = when (track.status) {
+            TrackStatus.Running -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+            TrackStatus.Failed -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
+            else -> MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        animationSpec = tween(260),
+        label = "trackContainer",
+    )
 
     AppCard(
         containerColor = container,
-        modifier = Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 360f)),
+        modifier = modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 360f)),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -575,36 +587,45 @@ private fun TrackCard(track: TrackItem) {
                 modifier = Modifier.size(34.dp).background(accent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                when (track.status) {
-                    TrackStatus.Pending -> Icon(
-                        Icons.Rounded.HourglassEmpty,
-                        contentDescription = "Pending",
-                        tint = badgeContent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    TrackStatus.Running -> CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.2.dp,
-                        color = badgeContent,
-                    )
-                    TrackStatus.Done -> Icon(
-                        Icons.Rounded.Check,
-                        contentDescription = "Done",
-                        tint = badgeContent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    TrackStatus.Skipped -> Icon(
-                        Icons.Rounded.SkipNext,
-                        contentDescription = "Skipped",
-                        tint = badgeContent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    TrackStatus.Failed -> Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = "Failed",
-                        tint = badgeContent,
-                        modifier = Modifier.size(18.dp),
-                    )
+                AnimatedContent(
+                    targetState = track.status,
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + scaleIn(initialScale = 0.7f))
+                            .togetherWith(fadeOut(tween(120)) + scaleOut(targetScale = 0.7f))
+                    },
+                    label = "trackStatusIcon",
+                ) { status ->
+                    when (status) {
+                        TrackStatus.Pending -> Icon(
+                            Icons.Rounded.HourglassEmpty,
+                            contentDescription = "Pending",
+                            tint = badgeContent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        TrackStatus.Running -> CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.2.dp,
+                            color = badgeContent,
+                        )
+                        TrackStatus.Done -> Icon(
+                            Icons.Rounded.Check,
+                            contentDescription = "Done",
+                            tint = badgeContent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        TrackStatus.Skipped -> Icon(
+                            Icons.Rounded.SkipNext,
+                            contentDescription = "Skipped",
+                            tint = badgeContent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        TrackStatus.Failed -> Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = "Failed",
+                            tint = badgeContent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
             Column(Modifier.weight(1f)) {

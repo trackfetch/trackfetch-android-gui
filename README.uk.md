@@ -21,7 +21,7 @@
   <a href="#збірка-з-джерел">Збірка з джерел</a> ·
   <a href="#нативні-інструменти">Нативні інструменти</a> ·
   <a href="#релізи">Релізи</a> ·
-  <a href="#що-не-перевірено">Що не перевірено</a>
+  <a href="#статус-перевірки">Статус перевірки</a>
 </p>
 
 <br>
@@ -29,6 +29,15 @@
 **trackfetch для Android** переносить рушій [trackfetch](https://github.com/trackfetch/trackfetch) на телефон: вставте або імпортуйте текстовий файл із піснями й отримайте MP3 із тегами та обкладинками у своїй музичній бібліотеці. Додаток робить той самий розробник, що й trackfetch; справжній рушій вбудовано через Chaquopy, а не переписано заново.
 
 Версія додатка має вигляд `x.x.x-y.y.y`: `x.x.x` — версія Android-клієнта, `y.y.y` — версія вбудованого рушія trackfetch. Новий реліз trackfetch автоматично створює новий APK із тією самою версією клієнта та новою версією рушія.
+
+## Скріншоти
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/songs-dark.png"><img alt="Екран пісень зі списком і підсумком запуску" src=".github/assets/screenshots/songs-light.png" width="23%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/queue-dark.png"><img alt="Черга треків зі статусами" src=".github/assets/screenshots/queue-light.png" width="23%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/settings-dark.png"><img alt="Налаштування з пошуком, згенеровані зі схеми trackfetch" src=".github/assets/screenshots/settings-light.png" width="23%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/history-dark.png"><img alt="Історія запусків із підсумками та логами" src=".github/assets/screenshots/history-light.png" width="23%"></picture>
+</p>
 
 ## Завантаження
 
@@ -40,6 +49,14 @@
 
 Установіть APK вручну й дозвольте встановлення з файлового менеджера або браузера. Перевірте файл командою `sha256sum -c SHA256SUMS.txt`. Додаток не встановлює APK і не оновлюється сам: кожен новий реліз — це новий APK на сторінці Releases.
 
+## Швидкий старт
+
+1. Встановіть APK arm64-v8a з [останнього релізу](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) і відкрийте trackfetch.
+2. Вставте по одному рядку `Artist - Title` або імпортуйте файл `.txt` через системний вибір файлів Android.
+3. За бажанням виберіть власну теку; інакше готові треки потраплять до `Music/TrackFetch` у вашій музичній бібліотеці.
+4. Натисніть **Download songs**. Прогрес, результати по треках і логи з'являться на вкладці Songs.
+5. Відкрийте **About**, щоб побачити справжні версії, статус інструментів, оновити yt-dlp або скопіювати останній лог.
+
 ## Що вміє
 
 - **Вставка або імпорт пісень.** По одному рядку `Artist - Title` або імпорт файлу `.txt` через системний вибір файлів Android (SAF).
@@ -48,6 +65,7 @@
 - **Налаштування зі схеми.** Кожен ключ із `trackfetch.bridge.config_schema()` автоматично відображається, редагується та перевіряється. Облікові дані Spotify та інші секрети шифруються Android Keystore і ніколи не записуються до `config.ini` чи логів.
 - **Вивід у музичну бібліотеку.** Готові треки потрапляють до `Music/TrackFetch` через MediaStore на Android 10+ або до публічної колекції Music на Android 8–9. Власну папку можна вибрати через SAF.
 - **Перервані запуски.** Статуси треків, прогрес `i/N`, `done.txt` / `failed.txt`, історія запусків і логи зберігаються у сховищі додатка.
+- **Тексти пісень.** Шукає синхронізовані та звичайні тексти на [LRCLIB](https://lrclib.net/) і вбудовує їх у теги MP3, M4A та Opus (або пише побічний файл `.lrc` у режимі sidecar). Відсутність тексту ніколи не зриває завантаження, а Android-обгортка повторює пошук без приміток у дужках і за самою назвою, якщо строгий збіг не знайдено.
 - **Foreground-сервіс.** Завантаження виконуються в `dataSync` foreground-сервісі зі сповіщенням про прогрес і обробкою таймауту Android 15.
 - **Оновлення yt-dlp.** На екрані «Про додаток» можна завантажити pure-Python wheel yt-dlp із PyPI, перевірити його SHA-256, активувати перед вбудованою копією та тихо відкотитися, якщо щось не вдалося. Прапорець збірки може вимкнути оновлення коду для майбутнього варіанта в Google Play.
 - **Чесний екран «Про додаток».** Показує справжні версії клієнта й рушія, справжні версії та статус інструментів, активну версію yt-dlp і останній лог.
@@ -101,11 +119,11 @@ JAVA_HOME=/path/to/temurin-21 ./gradlew :app:assembleGithubRelease
 `version.properties` — єдине джерело істини:
 
 ```properties
-clientVersion=0.1.2
+clientVersion=0.1.3
 trackfetchVersion=2.5.0
 ```
 
-Версія APK — `0.1.2-2.5.0`; version code обчислюється з обох версій, тому новий реліз trackfetch завжди коректно оновлюється. Для експериментів їх можна перевизначити через `-PclientVersion=...`, `-PtrackfetchVersion=...` і `-PversionCode=...`.
+Версія APK — `0.1.3-2.5.0`; version code обчислюється з обох версій, тому новий реліз trackfetch завжди коректно оновлюється. Для експериментів їх можна перевизначити через `-PclientVersion=...`, `-PtrackfetchVersion=...` і `-PversionCode=...`.
 
 trackfetch 2.5.0 оголошує `mcp` runtime-залежністю, яка потягла б за собою pydantic, cryptography, uvicorn та інше. Android-додаток імпортує лише `trackfetch.bridge`, тому Chaquopy встановлює пакети з `--no-deps` і явно перелічує справжні залежності рушія: mutagen, Pillow, requests, urllib3, certifi, idna, charset-normalizer, spotipy, redis, Unidecode та yt-dlp. CI падає, якщо до APK потрапляє будь-який пакет, потрібний лише MCP.
 
@@ -129,6 +147,14 @@ Android 10+ забороняє виконувати файли з даних д�
 
 Межі модулів і потік даних див. у [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `app/src/main/python/trackfetch_android.py` — єдина точка входу Python, яку може викликати Kotlin; усі виклики Python виконуються послідовно в одному фоновому потоці. Налаштування, секрети, завдання, історія та foreground-сервіс описані там, а також у [AGENTS.md](AGENTS.md).
 
+## Усунення несправностей
+
+- **Текстів немає або вони схожі на неправильні.** Тексти беруться з [LRCLIB](https://lrclib.net/) і ввімкнені за замовчуванням (`Settings → Lyrics → lyrics_enabled`). Якщо в назві є примітка в дужках або ім'я виконавця записано інакше, Android-обгортка повторює пошук без примітки, а потім лише за назвою. Канонічний формат `Artist - Title` усе одно дає найкращий збіг. `lyrics_type` вибирає вбудовані синхронізовані тексти, побічний файл `.lrc` або звичайні теги з синхронізованим текстом в окремому тегу формату.
+- **Завантаження з YouTube перестали працювати.** Відкрийте **About → Check yt-dlp update**. Додаток завантажує pure-Python wheel yt-dlp із PyPI, перевіряє SHA-256 і залишає вбудовану копію як запасну.
+- **Збережені файли не видно в музичному плеєрі.** Перевірте теку призначення на вкладці Songs (`Music/TrackFetch` або вибрана через SAF тека), запустіть сканування медіа в плеєрі та перегляньте лог запуску на вкладці Songs.
+- **Додаток повідомляє про відсутні нативні інструменти.** Встановіть офіційний APK arm64-v8a із Releases. Split-APK, перепаковані та не-arm64 збірки втрачають вбудовані `ffmpeg`, `ffprobe` і `deno`.
+- **Облікові дані Spotify відхилено.** Вони необов'язкові. Залиште поля порожніми, щоб використовувати iTunes, Deezer, MusicBrainz, VocaDB і резервні обкладинки з YouTube.
+
 ## Релізи
 
 Кожен push до `main` запускає CI і workflow [Build & Release](.github/workflows/release.yml). Якщо для версії з `version.properties` ще немає релізу `v<client>-<trackfetch>`, workflow збирає підписаний arm64 APK і публікує його разом із `SHA256SUMS.txt`.
@@ -151,14 +177,20 @@ Android 10+ забороняє виконувати файли з даних д�
 > [!IMPORTANT]
 > Змінюйте `version.properties` у коміті, який **не** редагує `.github/workflows/`. GitHub не дозволяє токену workflow створювати тег на коміті зі змінами workflow-файлів.
 
-## Що не перевірено
+## Статус перевірки
 
-**Для поточного стану репозиторію тести на arm64-пристрої чи емуляторі не запускалися.** Збірка, юніт-тести, host-тести Python-обгортки та перевірки вмісту APK проходять, але на справжньому Android-обладнанні не перевірено:
+Для поточного стану репозиторію проходять автоматичні перевірки та smoke-тест в емуляторі:
 
-- чи запускається Chaquopy і чи імпортуються `trackfetch_android` та `trackfetch.bridge` в APK;
-- чи працюють вбудовані `ffmpeg`, `ffprobe`, `deno` та `libsqlite3.so` із `nativeLibraryDir` / символічних обгорток у `PATH`;
-- справжні завантаження через YouTube, SoundCloud, MusicBrainz та інші джерела;
-- вивід через MediaStore і SAF на API 26–36;
+- host-тести Python-обгортки, юніт-тести Gradle, debug- і R8-мініфікована release-збірки;
+- перевірки вмісту APK: лише arm64-v8a, вбудовані інструменти на місці, немає Python-пакетів лише для MCP;
+- запуск Compose-інтерфейсу в емуляторі x86_64 у світлій і темній темах, редагування/збереження налаштувань і скидання до стандартних, повне завантаження трьох треків зі справжніми Android-бінарниками FFmpeg/FFprobe/Deno, імпорт через MediaStore, History та About.
+
+Опублікований release APK усе ще розрахований лише на arm64-v8a; smoke-тест в емуляторі використовував тимчасову debug-збірку x86_64 з еквівалентними Android-бінарниками. На справжньому arm64-обладнанні досі не перевірено:
+
+- що Chaquopy запускається й імпортує `trackfetch_android` та `trackfetch.bridge` у release APK;
+- що вбудовані `ffmpeg`, `ffprobe`, `deno` та `libsqlite3.so` працюють із `nativeLibraryDir` / символічних обгорток у `PATH` на arm64-пристроях;
+- справжні завантаження через YouTube, SoundCloud, MusicBrainz та інші джерела на arm64-обладнанні;
+- вивід через MediaStore і SAF на API 26–36 у різних виробників;
 - foreground-сервіс `dataSync`, сповіщення та шлях таймауту Android 15;
 - зберігання секретів в Android Keystore;
 - runtime-оновлення yt-dlp і відкат;
