@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/trackfetch/trackfetch-android-gui/security/advisories/new
+    about: Report it privately instead of opening a public issue.
+  - name: Read the verification status
+    url: https://github.com/trackfetch/trackfetch-android-gui#what-has-not-been-verified
+    about: What has been tested and what is still unverified on arm64 devices.
+  - name: trackfetch CLI and engine
+    url: https://github.com/trackfetch/trackfetch
+    about: The embedded engine, matching logic and yt-dlp updates live in the trackfetch repository.

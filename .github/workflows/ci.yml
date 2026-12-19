@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          source version.properties
+          echo "client_version=$clientVersion" >> "$GITHUB_OUTPUT"
+          echo "trackfetch_version=$trackfetchVersion" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check out trackfetch at the pinned tag
+        uses: actions/checkout@v4
+        with:
+          repository: trackfetch/trackfetch
+          path: trackfetch
+          ref: v${{ steps.version.outputs.trackfetch_version }}
+
+      - name: Install native tool build helpers
+        run: sudo apt-get update && sudo apt-get install -y binutils patchelf
+
+      - name: Fetch pinned Android arm64 tools
+        run: ./scripts/fetch_native.sh
+
+      - name: Python wrapper tests
+        run: PYTHONPATH=./trackfetch/src python3 -m unittest discover -s tests/python -v
+
+      - name: Unit tests and APK builds
+        run: |
+          ./gradlew :app:testGithubDebugUnitTest :app:assembleGithubDebug :app:assembleGithubRelease \
+            -PtrackfetchPath=./trackfetch \
+            -PtrackfetchVersion=${{ steps.version.outputs.trackfetch_version }} \
+            -PclientVersion=${{ steps.version.outputs.client_version }} \
+            -PchaquopyPython=python3.13 --stacktrace
+
+      - name: Check APK contents (arm64-v8a only, no MCP dependencies)
+        run: |
+          APK=$(find app/build/outputs/apk/github/release -name '*.apk' | head -n1)
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+          required = {
+              'lib/arm64-v8a/libffmpeg.so',
+              'lib/arm64-v8a/libffprobe.so',
+              'lib/arm64-v8a/libdeno.so',
+              'lib/arm64-v8a/libsqlite3.so',
+          }
+          missing = sorted(required - set(names))
+          if missing:
+              raise SystemExit(f'Missing native tools in APK: {missing}')
+          other_abis = sorted({n.split('/')[1] for n in names
+                               if n.startswith('lib/') and n.count('/') >= 2
+                               and n.split('/')[1] != 'arm64-v8a'})
+          if other_abis:
+              raise SystemExit(f'APK contains non-arm64 ABIs: {other_abis}')
+          import io
+          tops = set()
+          for name in names:
+              if name.startswith('assets/chaquopy/requirements-') and name.endswith('.imy'):
+                  with zipfile.ZipFile(io.BytesIO(archive.read(name))) as wheel:
+                      for member in wheel.namelist():
+                          tops.add(member.split('/')[0].lower())
+          forbidden = {'mcp', 'pydantic', 'pydantic_core', 'cryptography', 'uvicorn',
+                       'starlette', 'httpx', 'anyio', 'sse_starlette'}
+          leaked = sorted(t for t in tops if t.split('-')[0] in forbidden)
+          if leaked:
+              raise SystemExit(f'MCP/CLI-only dependencies leaked into the APK: {leaked}')
+          print('Native tools and Python packages OK:', ', '.join(sorted(tops)))
+          PY
+
+      - name: Upload debug and release APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: trackfetch-android-apks
+          path: |
+            app/build/outputs/apk/github/debug/*.apk
+            app/build/outputs/apk/github/release/*.apk

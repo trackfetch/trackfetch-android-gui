@@ -1,0 +1,53 @@
+name: Bug report
+description: Something doesn't install, download, match or save correctly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input line(s)
+      description: The `Artist - Title` lines that reproduce the problem.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: App log
+      description: Paste the relevant lines from **About → Last log**. Do **not** include your Spotify credentials.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The app version `x.x.x-y.y.y` and the tool versions shown on the About screen.
+    validations:
+      required: true
+  - type: dropdown
+    id: android
+    attributes:
+      label: Android version
+      options: ["Android 8 (API 26)", "Android 9 (API 28)", "Android 10 (API 29)", "Android 11 (API 30)", "Android 12 (API 31)", "Android 13 (API 33)", "Android 14 (API 34)", "Android 15 (API 35)", "Android 16 (API 36)", Other]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Phone model / emulator image (must be arm64-v8a).
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install source
+      options: [GitHub Releases APK, Built from source, Other]
+    validations:
+      required: true

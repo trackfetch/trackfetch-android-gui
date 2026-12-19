@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an idea for trackfetch for Android
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How would you like the app to handle it?
+  - type: textarea
+    id: engine
+    attributes:
+      label: Is this an engine feature?
+      description: If the same feature belongs in trackfetch CLI, link the upstream request or note it here.

@@ -1,0 +1,287 @@
+name: Build & Release
+
+# Autobuild like trackfetch itself: every push to the default branch checks
+# version.properties and publishes a GitHub Release when the version has no
+# vX.Y.Z-W.W.W tag yet. A new trackfetch release triggers this workflow through
+# repository_dispatch (or the six-hourly schedule fallback) and bumps only the
+# embedded trackfetchVersion; clientVersion stays unchanged.
+on:
+  push:
+    branches: [main, master]
+  repository_dispatch:
+    types: [trackfetch-release]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      trackfetch_version:
+        description: trackfetch version to embed (x.y.z); empty uses version.properties
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      client_version: ${{ steps.check.outputs.client_version }}
+      trackfetch_version: ${{ steps.check.outputs.trackfetch_version }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      release: ${{ steps.check.outputs.release }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: check
+        name: Resolve version and update trackfetch pin
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_VERSION: ${{ github.event.client_payload.version }}
+          INPUT_VERSION: ${{ inputs.trackfetch_version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source version.properties
+          client_version="$clientVersion"
+          trackfetch_version="$trackfetchVersion"
+          requested=""
+          if [ "$EVENT_NAME" = "repository_dispatch" ]; then
+            requested="${DISPATCH_VERSION#v}"
+            if [ -z "$requested" ]; then
+              requested=$(gh api repos/trackfetch/trackfetch/releases/latest --jq .tag_name | sed 's/^v//')
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_VERSION" ]; then
+            requested="${INPUT_VERSION#v}"
+          elif [ "$EVENT_NAME" = "schedule" ]; then
+            latest=$(gh api repos/trackfetch/trackfetch/releases/latest --jq .tag_name | sed 's/^v//')
+            if [ "$(printf '%s\n%s\n' "$trackfetch_version" "$latest" | sort -V | tail -n1)" = "$latest" ] \
+              && [ "$latest" != "$trackfetch_version" ]; then
+              requested="$latest"
+            fi
+          fi
+          if [ -n "$requested" ]; then
+            if ! printf '%s' "$requested" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::Invalid trackfetch version: $requested" >&2
+              exit 1
+            fi
+            if [ "$(printf '%s\n%s\n' "$trackfetch_version" "$requested" | sort -V | tail -n1)" != "$requested" ]; then
+              echo "::notice::Ignoring older trackfetch $requested (pinned $trackfetch_version)"
+              requested=""
+            fi
+          fi
+          if [ -n "$requested" ] && [ "$requested" != "$trackfetch_version" ]; then
+            python3 - "$requested" <<'PY'
+          import re
+          import sys
+
+          version = sys.argv[1]
+          path = "version.properties"
+          text = open(path, encoding="utf-8").read()
+          text, count = re.subn(
+              r"(?m)^trackfetchVersion=.*$", f"trackfetchVersion={version}", text
+          )
+          if count != 1:
+              raise SystemExit("trackfetchVersion not found in version.properties")
+          with open(path, "w", encoding="utf-8") as handle:
+              handle.write(text)
+          PY
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add version.properties
+            git commit -m "release: embed trackfetch $requested"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            trackfetch_version="$requested"
+          fi
+          version="${client_version}-${trackfetch_version}"
+          tag="v${version}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            release=false
+            echo "::notice::$tag already released, skipping release"
+          else
+            release=true
+            echo "::notice::New version $version, releasing $tag"
+            if ! git ls-remote --exit-code --tags https://github.com/trackfetch/trackfetch.git \
+              "refs/tags/v${trackfetch_version}" >/dev/null 2>&1; then
+              echo "::error::trackfetch v${trackfetch_version} tag does not exist" >&2
+              exit 1
+            fi
+          fi
+          {
+            echo "client_version=$client_version"
+            echo "trackfetch_version=$trackfetch_version"
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "release=$release"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check out trackfetch at the release tag
+        uses: actions/checkout@v4
+        with:
+          repository: trackfetch/trackfetch
+          path: trackfetch
+          ref: v${{ needs.prepare.outputs.trackfetch_version }}
+
+      - name: Install native tool build helpers
+        run: sudo apt-get update && sudo apt-get install -y binutils patchelf
+
+      - name: Fetch pinned Android arm64 tools
+        run: ./scripts/fetch_native.sh
+
+      - name: Prepare release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Release signing secrets are not configured (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+          cat > keystore.properties <<EOF
+          storeFile=keystore.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          echo "Signing material ready"
+
+      - name: Python wrapper tests
+        run: PYTHONPATH=./trackfetch/src python3 -m unittest discover -s tests/python -v
+
+      - name: Unit tests and signed release APK
+        run: |
+          ./gradlew :app:testGithubDebugUnitTest :app:assembleGithubRelease \
+            -PtrackfetchPath=./trackfetch \
+            -PtrackfetchVersion=${{ needs.prepare.outputs.trackfetch_version }} \
+            -PclientVersion=${{ needs.prepare.outputs.client_version }} \
+            -PchaquopyPython=python3.13 --stacktrace
+
+      - name: Check release APK contents (arm64-v8a only, no MCP dependencies)
+        run: |
+          APK=$(find app/build/outputs/apk/github/release -name '*.apk' | head -n1)
+          case "$APK" in
+            *unsigned*) echo "::error::Release APK is unsigned: $APK"; exit 1 ;;
+          esac
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
+          "$APKSIGNER" verify --verbose "$APK" >/dev/null
+          python3 - "$APK" <<'PY'
+          import io
+          import sys
+          import zipfile
+
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+          required = {
+              'lib/arm64-v8a/libffmpeg.so',
+              'lib/arm64-v8a/libffprobe.so',
+              'lib/arm64-v8a/libdeno.so',
+              'lib/arm64-v8a/libsqlite3.so',
+          }
+          missing = sorted(required - set(names))
+          if missing:
+              raise SystemExit(f'Missing native tools in APK: {missing}')
+          other_abis = sorted({n.split('/')[1] for n in names
+                               if n.startswith('lib/') and n.count('/') >= 2
+                               and n.split('/')[1] != 'arm64-v8a'})
+          if other_abis:
+              raise SystemExit(f'APK contains non-arm64 ABIs: {other_abis}')
+          tops = set()
+          for name in names:
+              if name.startswith('assets/chaquopy/requirements-') and name.endswith('.imy'):
+                  with zipfile.ZipFile(io.BytesIO(archive.read(name))) as wheel:
+                      for member in wheel.namelist():
+                          tops.add(member.split('/')[0].lower())
+          forbidden = {'mcp', 'pydantic', 'pydantic_core', 'cryptography', 'uvicorn',
+                       'starlette', 'httpx', 'anyio', 'sse_starlette'}
+          leaked = sorted(t for t in tops if t.split('-')[0] in forbidden)
+          if leaked:
+              raise SystemExit(f'MCP/CLI-only dependencies leaked into the APK: {leaked}')
+          print('APK verified:', apk)
+          print('Packaged Python top-level modules:', ', '.join(sorted(tops)))
+          PY
+
+      - name: Prepare release artefacts
+        run: |
+          mkdir -p dist
+          APK=$(find app/build/outputs/apk/github/release -name '*.apk' | head -n1)
+          cp "$APK" "dist/trackfetch-android-${{ needs.prepare.outputs.version }}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trackfetch-android-release
+          path: dist/
+
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f keystore.jks keystore.properties
+
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: trackfetch-android-release
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ needs.prepare.outputs.sha }}
+          name: ${{ needs.prepare.outputs.tag }} trackfetch for Android
+          make_latest: true
+          body: |
+            Trackfetch for Android **${{ needs.prepare.outputs.version }}**
+            (client ${{ needs.prepare.outputs.client_version }}, embedded trackfetch ${{ needs.prepare.outputs.trackfetch_version }}).
+
+            Android 8.0+ (API 26), arm64-v8a only. The APK embeds trackfetch, FFmpeg, FFprobe, Deno and yt-dlp.
+
+            ### Downloads
+
+            | APK | Checksums |
+            | --- | --- |
+            | [`trackfetch-android-${{ needs.prepare.outputs.version }}.apk`](https://github.com/trackfetch/trackfetch-android-gui/releases/download/${{ needs.prepare.outputs.tag }}/trackfetch-android-${{ needs.prepare.outputs.version }}.apk) | [`SHA256SUMS.txt`](https://github.com/trackfetch/trackfetch-android-gui/releases/download/${{ needs.prepare.outputs.tag }}/SHA256SUMS.txt) |
+
+            Sideload the APK and allow installation from the file manager or browser. Verify it with `sha256sum -c SHA256SUMS.txt`.
+
+            Updates are delivered as new APK releases on GitHub; the app does not install APKs itself. Run **About → Update yt-dlp** if YouTube stops working.
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
