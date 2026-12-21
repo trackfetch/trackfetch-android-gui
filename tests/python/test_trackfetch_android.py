@@ -47,15 +47,30 @@ class WrapperTests(unittest.TestCase):
         self.assertTrue(parsed["ok"])
         self.assertEqual(parsed["songs"], [["Artist", "Title"], ["A", "B"]])
 
+        cyrillic_lines = [
+            "Океан Ельзи - Обійми",
+            "Жара - Девушки как звёзды",
+            "ЖАРА – Девушки как звезды",
+            "Николай Емелин — Русь",
+            "Кукрынсы - Жизнь бывает разная",
+            "\ufeffНиколай\u00a0Емелин\u00a0-\u00a0Русь",
+            "Кино-Группа крови",
+        ]
         cyrillic = json.loads(
-            wrapper.parse_songs_json(
-                json.dumps(["Океан Ельзи - Обійми", "Жара - Девушки как звёзды"], ensure_ascii=False)
-            )
+            wrapper.parse_songs_json(json.dumps(cyrillic_lines, ensure_ascii=False))
         )
         self.assertTrue(cyrillic["ok"])
         self.assertEqual(
             cyrillic["songs"],
-            [["Океан Ельзи", "Обійми"], ["Жара", "Девушки как звёзды"]],
+            [
+                ["Океан Ельзи", "Обійми"],
+                ["Жара", "Девушки как звёзды"],
+                ["ЖАРА", "Девушки как звезды"],
+                ["Николай Емелин", "Русь"],
+                ["Кукрынсы", "Жизнь бывает разная"],
+                ["Николай Емелин", "Русь"],
+                ["Кино", "Группа крови"],
+            ],
         )
 
         bad = json.loads(wrapper.parse_songs_json(json.dumps(["no separator"])))

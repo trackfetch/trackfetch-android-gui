@@ -119,11 +119,11 @@ Local `local.properties` must contain `sdk.dir=/path/to/android-sdk`.
 `version.properties` is the single source of truth:
 
 ```properties
-clientVersion=0.1.7
+clientVersion=0.1.8
 trackfetchVersion=2.5.0
 ```
 
-The APK version name is `0.1.7-2.5.0`; the version code is derived from both versions so a new trackfetch release always upgrades cleanly. `-PclientVersion=...`, `-PtrackfetchVersion=...` and `-PversionCode=...` override it for experiments.
+The APK version name is `0.1.8-2.5.0`; the version code is derived from both versions so a new trackfetch release always upgrades cleanly. `-PclientVersion=...`, `-PtrackfetchVersion=...` and `-PversionCode=...` override it for experiments.
 
 trackfetch 2.5.0 declares `mcp` as a runtime dependency, which would drag in pydantic, cryptography, uvicorn and more. The Android app only imports `trackfetch.bridge`, so Chaquopy installs packages with `--no-deps` and lists the real engine dependencies explicitly: mutagen, Pillow, requests, urllib3, certifi, idna, charset-normalizer, spotipy, redis, Unidecode and yt-dlp. CI fails if any MCP-only package appears inside the APK.
 

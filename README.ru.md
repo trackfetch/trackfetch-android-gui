@@ -91,11 +91,11 @@ JAVA_HOME=/path/to/temurin-21 ./gradlew :app:assembleGithubRelease
 Единый источник версии — `version.properties`:
 
 ```properties
-clientVersion=0.1.7
+clientVersion=0.1.8
 trackfetchVersion=2.5.0
 ```
 
-`versionName` равен `0.1.7-2.5.0`, а `versionCode` вычисляется из обеих версий, чтобы новый релиз trackfetch корректно обновлял приложение. Для экспериментов можно переопределить `-PclientVersion=...`, `-PtrackfetchVersion=...`, `-PversionCode=...`.
+`versionName` равен `0.1.8-2.5.0`, а `versionCode` вычисляется из обеих версий, чтобы новый релиз trackfetch корректно обновлял приложение. Для экспериментов можно переопределить `-PclientVersion=...`, `-PtrackfetchVersion=...`, `-PversionCode=...`.
 
 trackfetch 2.5.0 объявляет `mcp` runtime-зависимостью, которая тянет pydantic, cryptography, uvicorn и другое. Приложение использует только `trackfetch.bridge`, поэтому Chaquopy ставит пакеты с `--no-deps` и явным списком реальных зависимостей движка (mutagen, Pillow, requests, urllib3, certifi, idna, charset-normalizer, spotipy, redis, Unidecode, yt-dlp). CI падает, если в APK попадёт MCP-пакет.
 

@@ -276,10 +276,64 @@ def validate_config_json(config_json: str) -> str:
         return _error(exc)
 
 
+_SIMPLE_SEPARATOR_RE = re.compile(
+    r"[\u00a0\u2000-\u200a\u202f\u205f\u3000]+"
+    r"[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]"
+    r"[\u00a0\u2000-\u200a\u202f\u205f\u3000]+"
+)
+_ONE_SIDED_SEPARATOR_RE = re.compile(
+    r"(?:[\u00a0\u2000-\u200a\u202f\u205f\u3000]+"
+    r"[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]"
+    r"|[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]"
+    r"[\u00a0\u2000-\u200a\u202f\u205f\u3000]+)"
+)
+_UNICODE_DASH_RE = re.compile(r"[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]")
+_WHITESPACE_RE = re.compile(r"[\u00a0\u2000-\u200a\u202f\u205f\u3000]")
+
+
+def _normalize_song_line(line):
+    """Accept the dash variants phones and music sites paste into set lists.
+
+    trackfetch's CLI parser only accepts an ASCII ``" - "`` separator. Android
+    keyboards and copy-pasted titles often contain en/em dashes, non-breaking
+    spaces or missing spaces around the dash, so normalise those before calling
+    the bridge. Non-string entries (already parsed pairs/objects) pass through.
+    """
+    if not isinstance(line, str):
+        return line
+    text = (
+        line.replace("\ufeff", "")
+        .replace("\u200b", "")
+        .replace("\u200c", "")
+        .replace("\u200d", "")
+    )
+    text = _WHITESPACE_RE.sub(" ", text).strip()
+    if not text:
+        return text
+
+    for pattern in (_SIMPLE_SEPARATOR_RE, _UNICODE_DASH_RE, _ONE_SIDED_SEPARATOR_RE):
+        match = pattern.search(text)
+        if match is None:
+            continue
+        artist = text[: match.start()].strip()
+        title = text[match.end() :].strip()
+        if artist and title:
+            return f"{artist} - {title}"
+
+    # Bare Cyrillic "Артист-Название" (for example pasted from a filename).
+    if text.count("-") == 1 and any(ord(ch) > 127 for ch in text):
+        artist, title = (part.strip() for part in text.split("-", 1))
+        if artist and title:
+            return f"{artist} - {title}"
+    return text
+
+
 def parse_songs_json(songs_json) -> str:
     """Return parsed ``(artist, title)`` pairs as a JSON list."""
     try:
         songs = json.loads(songs_json) if isinstance(songs_json, str) else songs_json
+        if isinstance(songs, list):
+            songs = [_normalize_song_line(item) for item in songs]
         parsed = _bridge().parse_songs(songs)
         return _ok(songs=[list(item) for item in parsed])
     except Exception as exc:
@@ -315,6 +369,8 @@ def run_json(config_json: str, songs_json: str, emit) -> str:
     try:
         config = json.loads(config_json)
         songs = json.loads(songs_json)
+        if isinstance(songs, list):
+            songs = [_normalize_song_line(item) for item in songs]
 
         def forward(payload):
             try:

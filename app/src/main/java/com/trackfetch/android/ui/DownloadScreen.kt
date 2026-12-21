@@ -197,7 +197,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         state = viewModel.songField,
                         placeholder = {
                             Text(
-                                "Daft Punk - One More Time\nОкеан Ельзи - Обійми",
+                                "Daft Punk - One More Time\nКукрынсы - Жизнь бывает разная",
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         },
