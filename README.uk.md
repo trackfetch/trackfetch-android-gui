@@ -119,11 +119,11 @@ JAVA_HOME=/path/to/temurin-21 ./gradlew :app:assembleGithubRelease
 `version.properties` — єдине джерело істини:
 
 ```properties
-clientVersion=0.1.4
+clientVersion=0.1.7
 trackfetchVersion=2.5.0
 ```
 
-Версія APK — `0.1.4-2.5.0`; version code обчислюється з обох версій, тому новий реліз trackfetch завжди коректно оновлюється. Для експериментів їх можна перевизначити через `-PclientVersion=...`, `-PtrackfetchVersion=...` і `-PversionCode=...`.
+Версія APK — `0.1.7-2.5.0`; version code обчислюється з обох версій, тому новий реліз trackfetch завжди коректно оновлюється. Для експериментів їх можна перевизначити через `-PclientVersion=...`, `-PtrackfetchVersion=...` і `-PversionCode=...`.
 
 trackfetch 2.5.0 оголошує `mcp` runtime-залежністю, яка потягла б за собою pydantic, cryptography, uvicorn та інше. Android-додаток імпортує лише `trackfetch.bridge`, тому Chaquopy встановлює пакети з `--no-deps` і явно перелічує справжні залежності рушія: mutagen, Pillow, requests, urllib3, certifi, idna, charset-normalizer, spotipy, redis, Unidecode та yt-dlp. CI падає, якщо до APK потрапляє будь-який пакет, потрібний лише MCP.
 
@@ -183,15 +183,16 @@ Android 10+ забороняє виконувати файли з даних д�
 
 - host-тести Python-обгортки, юніт-тести Gradle, debug- і R8-мініфікована release-збірки;
 - перевірки вмісту APK: лише arm64-v8a, вбудовані інструменти на місці, немає Python-пакетів лише для MCP;
-- запуск Compose-інтерфейсу в емуляторі x86_64 у світлій і темній темах, редагування/збереження налаштувань і скидання до стандартних, повне завантаження трьох треків зі справжніми Android-бінарниками FFmpeg/FFprobe/Deno, імпорт через MediaStore, History та About.
+- запуск Compose-інтерфейсу в емуляторі x86_64 у світлій і темній темах, редагування/збереження налаштувань і скидання до стандартних, повне завантаження кількох треків зі справжніми Android-бінарниками FFmpeg/FFprobe/Deno, вивід через MediaStore і теку SAF, імпорт .txt, введення кирилиці та IME-композиція, скасування й кнопка Stop у сповіщенні, History та About;
+- debug- і R8-мініфікована release-збірки в цьому емуляторі (тимчасові x86_64-бінарники).
 
-Опублікований release APK усе ще розрахований лише на arm64-v8a; smoke-тест в емуляторі використовував тимчасову debug-збірку x86_64 з еквівалентними Android-бінарниками. На справжньому arm64-обладнанні досі не перевірено:
+Опублікований release APK усе ще розрахований лише на arm64-v8a; smoke-тест в емуляторі використовував тимчасові x86_64-збірки з еквівалентними Android-бінарниками. На справжньому arm64-обладнанні досі не перевірено:
 
 - що Chaquopy запускається й імпортує `trackfetch_android` та `trackfetch.bridge` у release APK;
 - що вбудовані `ffmpeg`, `ffprobe`, `deno` та `libsqlite3.so` працюють із `nativeLibraryDir` / символічних обгорток у `PATH` на arm64-пристроях;
 - справжні завантаження через YouTube, SoundCloud, MusicBrainz та інші джерела на arm64-обладнанні;
 - вивід через MediaStore і SAF на API 26–36 у різних виробників;
-- foreground-сервіс `dataSync`, сповіщення та шлях таймауту Android 15;
+- foreground-сервіс `dataSync`, сповіщення та шлях таймауту Android 15 на справжньому обладнанні;
 - зберігання секретів в Android Keystore;
 - runtime-оновлення yt-dlp і відкат;
 - R8-мініфікована release-збірка під час роботи.

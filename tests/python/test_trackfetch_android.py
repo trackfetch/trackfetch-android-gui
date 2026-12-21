@@ -47,6 +47,17 @@ class WrapperTests(unittest.TestCase):
         self.assertTrue(parsed["ok"])
         self.assertEqual(parsed["songs"], [["Artist", "Title"], ["A", "B"]])
 
+        cyrillic = json.loads(
+            wrapper.parse_songs_json(
+                json.dumps(["Океан Ельзи - Обійми", "Жара - Девушки как звёзды"], ensure_ascii=False)
+            )
+        )
+        self.assertTrue(cyrillic["ok"])
+        self.assertEqual(
+            cyrillic["songs"],
+            [["Океан Ельзи", "Обійми"], ["Жара", "Девушки как звёзды"]],
+        )
+
         bad = json.loads(wrapper.parse_songs_json(json.dumps(["no separator"])))
         self.assertFalse(bad["ok"])
 

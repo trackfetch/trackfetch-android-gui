@@ -7,9 +7,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.trackfetch.android.MainActivity
 import com.trackfetch.android.R
@@ -47,17 +49,27 @@ class DownloadService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent == null || intent.action == ACTION_STOP) {
+        if (intent?.action == ACTION_STOP) {
+            controller().cancel()
+            return START_NOT_STICKY
+        }
+        if (intent == null) {
             stopSelf()
             return START_NOT_STICKY
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification(DownloadState(phase = JobPhase.Preparing)))
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            buildNotification(controller().state.value),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+        )
         observeJob?.cancel()
         observeJob = scope.launch {
             controller().state.collectLatest { state ->
                 lastState = state
                 if (state.phase == JobPhase.Finished || state.phase == JobPhase.Idle) {
+                    ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 } else {
                     notificationManager().notify(NOTIFICATION_ID, buildNotification(state))
@@ -125,7 +137,7 @@ class DownloadService : Service() {
             builder.setProgress(state.total, state.completed.coerceIn(0, state.total), false)
         }
 
-        if (state.phase == JobPhase.Stopping) {
+        if (state.phase == JobPhase.Running) {
             builder.addAction(0, getString(R.string.stop), stopIntent())
         }
         return builder.build()

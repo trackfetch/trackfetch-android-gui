@@ -5,6 +5,7 @@ import com.trackfetch.android.engine.PythonEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,13 +39,15 @@ class SettingsRepository(
 
     private val configFile: File get() = File(context.filesDir, CONFIG_NAME)
 
-    val outputTreeUri: String?
-        get() = prefs.getString(KEY_OUTPUT_TREE, null)
+    private val _outputTreeUri = MutableStateFlow(prefs.getString(KEY_OUTPUT_TREE, null))
+    val outputTreeUri: StateFlow<String?> = _outputTreeUri.asStateFlow()
+    val outputTreeUriValue: String? get() = _outputTreeUri.value
 
     fun setOutputTreeUri(uri: String?) {
         prefs.edit().apply {
             if (uri == null) remove(KEY_OUTPUT_TREE) else putString(KEY_OUTPUT_TREE, uri)
         }.apply()
+        _outputTreeUri.value = uri
     }
 
     val stagingDir: File get() = File(context.filesDir, "staging").apply { mkdirs() }
@@ -159,8 +162,13 @@ class SettingsRepository(
         builder.append("[$SECTION]\n")
         for (key in schema.keys) {
             if (key.secret) continue
-            val text = (values[key.name] ?: "").trim()
-            builder.append(key.name).append(" = ").append(text.replace("\n", " ")).append('\n')
+            val raw = (values[key.name] ?: "").trim()
+            val text = if (key.isList) {
+                raw.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(",")
+            } else {
+                raw.replace("\n", " ")
+            }
+            builder.append(key.name).append(" = ").append(text).append('\n')
         }
         val temporary = File(configFile.parentFile, "$CONFIG_NAME.tmp")
         temporary.writeText(builder.toString())

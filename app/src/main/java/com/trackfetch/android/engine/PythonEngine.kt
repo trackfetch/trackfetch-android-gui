@@ -73,17 +73,12 @@ class PythonEngine {
         }
     }
 
-    /** Signature used by Chaquopy to hand JSON events from Python to Kotlin. */
-    fun interface EventSink {
-        fun accept(eventJson: String)
-    }
-
     suspend fun run(
         config: JSONObject,
         songs: List<String>,
         onEvent: (EngineEvent) -> Unit,
     ): EngineRunResult = onPython { module ->
-        val sink = EventSink { raw -> EngineEvent.parse(raw)?.let(onEvent) }
+        val sink = EngineEventSink { raw -> EngineEvent.parse(raw)?.let(onEvent) }
         val response = JSONObject(
             module.callAttr("run_json", config.toString(), JSONArray(songs).toString(), sink).toString(),
         )
@@ -161,4 +156,18 @@ class PythonEngine {
     }
 
     val isInitialized: Boolean get() = initialized
+}
+
+/**
+ * Explicit (non-synthetic) callback class passed to Python.
+ *
+ * R8 must not turn this into a lambda: Chaquopy calls `accept(String)` from
+ * Python on the background thread, and release builds previously lost every
+ * progress event when the SAM lambda was merged/renamed.
+ */
+class EngineEventSink(private val onEventJson: (String) -> Unit) {
+    @Suppress("unused") // Called from Python via Chaquopy.
+    fun accept(eventJson: String) {
+        onEventJson(eventJson)
+    }
 }

@@ -1,7 +1,7 @@
 # Chaquopy loads Python modules and calls back into Kotlin reflectively.
 -keep class com.chaquo.python.** { *; }
 -keep class com.trackfetch.android.** { *; }
--keep class com.trackfetch.android.engine.PythonEngine$EventSink { *; }
+-keep class com.trackfetch.android.engine.EngineEventSink { *; }
 -keep class kotlin.jvm.functions.** { *; }
 
 # Chaquopy/Android optional references that are not shipped.

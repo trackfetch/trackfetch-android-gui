@@ -65,6 +65,8 @@ class DownloadController(
 
     private var job: Job? = null
     private var startedAt = 0L
+    @Volatile
+    private var stopRequested = false
     private val importedFiles = mutableSetOf<String>()
     private val importMutex = Mutex()
 
@@ -87,10 +89,10 @@ class DownloadController(
         }
 
         startedAt = System.currentTimeMillis()
+        stopRequested = false
         synchronized(importedFiles) { importedFiles.clear() }
 
         _state.value = DownloadState(phase = JobPhase.Preparing, total = lines.size)
-        DownloadService.start(context)
 
         job = scope.launch {
             try {
@@ -101,13 +103,13 @@ class DownloadController(
                 if (_state.value.phase != JobPhase.Idle) {
                     _state.value = _state.value.copy(phase = JobPhase.Finished)
                 }
-                DownloadService.stop(context)
             }
         }
     }
 
     fun cancel() {
         if (!isRunning) return
+        stopRequested = true
         engine.cancelNow()
         _state.value = _state.value.copy(
             phase = JobPhase.Stopping,
@@ -117,6 +119,10 @@ class DownloadController(
 
     fun clearMessage() {
         _state.value = _state.value.copy(message = null, summary = null, log = emptyList())
+    }
+
+    fun reportMessage(message: String) {
+        _state.value = _state.value.copy(message = message)
     }
 
     private suspend fun runJob(lines: List<String>) {
@@ -133,10 +139,35 @@ class DownloadController(
         // The engine removes duplicate songs before running; mirror that here so
         // track indexes and progress totals stay aligned with emitted events.
         val parsed = parsedAll.distinctBy { it.first to it.second }
+        if (parsed.isEmpty()) {
+            fail("No valid songs to download")
+            return
+        }
 
         val config = settings.buildConfig(schema)
         val validated = engine.validate(config).getOrElse {
             fail(it.message ?: "Invalid configuration")
+            return
+        }
+
+        if (stopRequested || _state.value.phase == JobPhase.Stopping) {
+            val cancelledSummary = EngineRunResult(
+                ok = false,
+                error = null,
+                cancelled = true,
+                success = 0,
+                skipped = 0,
+                failed = 0,
+                total = parsed.size,
+            )
+            _state.value = _state.value.copy(
+                tracks = parsed.mapIndexed { index, pair ->
+                    TrackItem(index + 1, pair.first, pair.second, TrackStatus.Skipped, "cancelled")
+                },
+                total = parsed.size,
+                summary = cancelledSummary,
+                phase = JobPhase.Finished,
+            )
             return
         }
 
@@ -152,16 +183,29 @@ class DownloadController(
             total = parsed.size,
             phase = JobPhase.Running,
         )
+        // Start the foreground service only once parsing/validation succeeded.
+        // Starting it earlier and stopping it on a fast validation error makes
+        // Android throw ForegroundServiceDidNotStartInTimeException.
+        DownloadService.start(context)
 
         val result = engine.run(validated, parsed.map { "${it.first} - ${it.second}" }) { event ->
             handleEvent(event)
         }
 
-        importCompleted()
+        val importFailures = importCompleted()
 
         val summary = if (result.ok) (_state.value.summary ?: result) else result
+        val saveError = importFailures.takeIf { it.isNotEmpty() }?.let { failed ->
+            val first = failed.first()
+            val suffix = if (failed.size == 1) "" else " (+${failed.size - 1} more)"
+            "Could not save ${first.file.name} to the music library: ${first.error}$suffix"
+        }
         _state.value = _state.value.copy(
-            message = if (!result.ok) result.error ?: "trackfetch failed" else _state.value.message,
+            message = when {
+                !result.ok -> result.error ?: "trackfetch failed"
+                saveError != null -> saveError
+                else -> _state.value.message
+            },
             summary = summary,
         )
 
@@ -190,10 +234,10 @@ class DownloadController(
         }
     }
 
-    private suspend fun importCompleted() = importMutex.withLock {
-        val target = output.target(settings.outputTreeUri)
+    private suspend fun importCompleted(): List<OutputRepository.Imported> = importMutex.withLock {
+        val target = output.target(settings.outputTreeUriValue)
         val results = output.importAll(settings.stagingDir, target)
-        if (results.isEmpty()) return@withLock
+        if (results.isEmpty()) return@withLock emptyList()
 
         val importedNow = synchronized(importedFiles) {
             results.count { it.ok && importedFiles.add(it.file.name) }
@@ -203,10 +247,10 @@ class DownloadController(
             imported = _state.value.imported + importedNow,
             log = (_state.value.log + failures.map { "Could not save ${it.file.name}: ${it.error}" }).takeLast(300),
         )
+        failures
     }
 
     private fun fail(message: String) {
         _state.value = _state.value.copy(message = message, phase = JobPhase.Finished)
-        DownloadService.stop(context)
     }
 }

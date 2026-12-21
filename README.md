@@ -119,11 +119,11 @@ Local `local.properties` must contain `sdk.dir=/path/to/android-sdk`.
 `version.properties` is the single source of truth:
 
 ```properties
-clientVersion=0.1.4
+clientVersion=0.1.7
 trackfetchVersion=2.5.0
 ```
 
-The APK version name is `0.1.4-2.5.0`; the version code is derived from both versions so a new trackfetch release always upgrades cleanly. `-PclientVersion=...`, `-PtrackfetchVersion=...` and `-PversionCode=...` override it for experiments.
+The APK version name is `0.1.7-2.5.0`; the version code is derived from both versions so a new trackfetch release always upgrades cleanly. `-PclientVersion=...`, `-PtrackfetchVersion=...` and `-PversionCode=...` override it for experiments.
 
 trackfetch 2.5.0 declares `mcp` as a runtime dependency, which would drag in pydantic, cryptography, uvicorn and more. The Android app only imports `trackfetch.bridge`, so Chaquopy installs packages with `--no-deps` and lists the real engine dependencies explicitly: mutagen, Pillow, requests, urllib3, certifi, idna, charset-normalizer, spotipy, redis, Unidecode and yt-dlp. CI fails if any MCP-only package appears inside the APK.
 
@@ -183,18 +183,18 @@ Automated checks and an emulator smoke test pass for the current repository stat
 
 - host-side Python wrapper tests, Gradle unit tests, debug and R8-minified release builds;
 - APK content checks: arm64-v8a only, bundled tools present, no MCP-only Python packages;
-- an x86_64 emulator run of the Compose UI in light and dark themes, settings editing/saving and defaults, a full three-track download with real Android FFmpeg/FFprobe/Deno binaries, MediaStore import, History and About.
+- an x86_64 emulator run of the Compose UI in light and dark themes, settings editing/saving and defaults, a full multi-track download with real Android FFmpeg/FFprobe/Deno binaries, MediaStore and SAF folder output, .txt import, Cyrillic input and IME composition, cancellation and the notification Stop action, History and About;
+- both the debug build and the R8-minified release build on that emulator (temporary x86_64 binaries).
 
-The published release APK is still arm64-v8a only; the emulator smoke test used a temporary x86_64 debug build with equivalent Android binaries. The following remain unverified on real arm64 Android hardware:
+The published release APK is still arm64-v8a only; the emulator smoke test used temporary x86_64 builds with equivalent Android binaries. The following remain unverified on real arm64 Android hardware:
 
 - that Chaquopy starts and imports `trackfetch_android` and `trackfetch.bridge` in the release APK;
 - that the bundled `ffmpeg`, `ffprobe`, `deno` and `libsqlite3.so` run from `nativeLibraryDir` / symlinked `PATH` shims on arm64 devices;
 - real downloads through YouTube, SoundCloud, MusicBrainz and other sources on arm64 hardware;
 - MediaStore and SAF output on API 26–36 across device vendors;
-- the foreground `dataSync` service, notification and Android 15 timeout path;
+- the foreground `dataSync` service, notification and Android 15 timeout path on real hardware;
 - Android Keystore secret storage;
 - the yt-dlp runtime update and fallback;
-- the R8-minified release build at runtime.
 
 Known functional limits: cancellation stops after the current track because `bridge.run` checks it between songs; the `output` key is managed by the app as a staging directory because MediaStore/SAF cannot be written by FFmpeg directly.
 

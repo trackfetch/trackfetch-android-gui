@@ -1,6 +1,9 @@
 package com.trackfetch.android.ui
 
 import android.app.Application
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.trackfetch.android.AppContainer
@@ -24,13 +27,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     val boot: StateFlow<AppContainer.BootState> = container.boot
     val settings: SettingsRepository = container.settings
+    val outputTreeUri: StateFlow<String?> = container.settings.outputTreeUri
     val downloads: DownloadController = container.downloads
     val downloadState = container.downloads.state
     val history: StateFlow<List<RunRecord>> = container.history.runs
     val lastRun: StateFlow<RunRecord?> = container.downloads.lastRun
 
-    private val _songText = MutableStateFlow("")
-    val songText: StateFlow<String> = _songText.asStateFlow()
+    /**
+     * Set-list editor state. Compose owns the editing/IME buffer so composing
+     * text from phone keyboards (Cyrillic included) cannot race a StateFlow
+     * collection and crash the text field.
+     */
+    val songField = TextFieldState()
 
     private val _saving = MutableStateFlow(false)
     val saving: StateFlow<Boolean> = _saving.asStateFlow()
@@ -50,16 +58,28 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _aboutMessage = MutableStateFlow<String?>(null)
     val aboutMessage: StateFlow<String?> = _aboutMessage.asStateFlow()
 
-    fun updateSongText(text: String) {
-        _songText.value = text
+    fun appendSongs(text: String) {
+        val clean = text.removePrefix("\uFEFF")
+        if (clean.isBlank()) {
+            downloads.reportMessage("Imported file is empty")
+            return
+        }
+        val current = songField.text.toString()
+        val next = if (current.isBlank()) clean else current.trimEnd() + "\n" + clean
+        songField.setTextAndPlaceCursorAtEnd(next)
+        downloads.clearMessage()
     }
 
-    fun appendSongs(text: String) {
-        _songText.value = if (_songText.value.isBlank()) text else _songText.value.trimEnd() + "\n" + text
+    fun clearSongs() {
+        songField.clearText()
+    }
+
+    fun reportMessage(message: String) {
+        downloads.reportMessage(message)
     }
 
     fun startDownload() {
-        downloads.start(_songText.value.lines())
+        downloads.start(songField.text.toString().lines())
     }
 
     fun cancelDownload() = downloads.cancel()

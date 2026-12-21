@@ -319,10 +319,11 @@ def run_json(config_json: str, songs_json: str, emit) -> str:
         def forward(payload):
             try:
                 text = json.dumps(payload, ensure_ascii=False, default=str)
-                if callable(emit):
-                    emit(text)
+                accept = getattr(emit, "accept", None)
+                if accept is not None:
+                    accept(text)
                 else:
-                    emit.accept(text)
+                    emit(text)
             except Exception:  # pragma: no cover - emit must never break the run
                 traceback.print_exc()
 

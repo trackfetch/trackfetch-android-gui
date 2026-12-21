@@ -42,6 +42,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -70,6 +71,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,16 +106,20 @@ import com.trackfetch.android.ui.components.StatTile
 @Composable
 fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val songText by viewModel.songText.collectAsState()
+    val songText = viewModel.songField.text.toString()
     val state by viewModel.downloadState.collectAsState()
-    val treeUri = viewModel.settings.outputTreeUri
+    val treeUri by viewModel.outputTreeUri.collectAsState()
     var showLog by rememberSaveable { mutableStateOf(false) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            runCatching {
+            val outcome = runCatching {
                 context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.onSuccess { text -> text?.let { viewModel.appendSongs(it) } }
+                    ?: error("The selected file could not be opened")
+            }
+            outcome
+                .onSuccess { viewModel.appendSongs(it) }
+                .onFailure { viewModel.reportMessage("Could not import file: ${it.message ?: "unknown error"}") }
         }
     }
 
@@ -169,17 +175,26 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text("Set list", style = MaterialTheme.typography.titleMedium)
-                        if (songCount > 0) {
-                            Text(
-                                "$songCount ${if (songCount == 1) "song" else "songs"}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (songCount > 0) {
+                                Text(
+                                    "$songCount ${if (songCount == 1) "song" else "songs"}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (!running && songText.isNotEmpty()) {
+                                TextButton(
+                                    onClick = viewModel::clearSongs,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                ) {
+                                    Text("Clear", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
                         }
                     }
                     OutlinedTextField(
-                        value = songText,
-                        onValueChange = viewModel::updateSongText,
+                        state = viewModel.songField,
                         placeholder = {
                             Text(
                                 "Daft Punk - One More Time\nОкеан Ельзи - Обійми",
@@ -188,8 +203,10 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !running,
-                        minLines = 4,
-                        maxLines = 8,
+                        lineLimits = TextFieldLineLimits.MultiLine(
+                            minHeightInLines = 4,
+                            maxHeightInLines = 8,
+                        ),
                         shape = MaterialTheme.shapes.medium,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -209,7 +226,7 @@ fun DownloadScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         FilledTonalButton(
-                            onClick = { importLauncher.launch(arrayOf("text/plain")) },
+                            onClick = { importLauncher.launch(arrayOf("text/*")) },
                             enabled = !running,
                             shape = MaterialTheme.shapes.medium,
                             modifier = Modifier.weight(1f).height(46.dp),
