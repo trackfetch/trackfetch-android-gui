@@ -5,9 +5,7 @@
 
 # trackfetch для Android
 
-**Твоя музыка. Твои файлы. Твоя библиотека.**
-
-Превратите список песен в аудиофайлы с тегами на Android. Вставьте или импортируйте текстовый список, выберите папку и следите за загрузкой каждого трека.
+Преврати список песен в аудиофайлы с тегами на Android. Вставь или импортируй текстовый список, выбери папку и следи за загрузкой каждого трека.
 
 **[Скачать APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest)** · [CLI для компьютера](https://github.com/trackfetch/trackfetch/blob/master/README.ru.md) · [Быстрый старт](#быстрый-старт) · [Скриншоты](#скриншоты)
 
@@ -32,15 +30,15 @@ APK лежит в [последнем релизе](https://github.com/trackfetc
 | --- | --- | --- |
 | Android 8.0+ (API 26), **только arm64-v8a** | `trackfetch-android-<x.x.x>-<y.y.y>.apk` | `SHA256SUMS.txt` |
 
-Разрешите установку из файлового менеджера или браузера. Проверить файл можно командой `sha256sum -c SHA256SUMS.txt`. Приложение не устанавливает APK само и не обновляется в фоне — каждый релиз публикуется отдельным APK на странице Releases.
+Разреши установку из файлового менеджера или браузера. Проверить файл можно командой `sha256sum -c SHA256SUMS.txt`. Приложение не устанавливает APK само и не обновляется в фоне — каждый релиз публикуется отдельным APK на странице Releases.
 
 ## Быстрый старт
 
-1. Установите APK arm64-v8a из [последнего релиза](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) и откройте trackfetch.
-2. Вставьте по одной строке `Artist - Title` или импортируйте `.txt` через системный выбор файлов Android.
-3. При желании выберите свою папку; иначе готовые треки попадут в `Music/TrackFetch` в музыкальной библиотеке.
-4. Нажмите **Download songs**. Прогресс, результаты по трекам и логи появятся на вкладке Songs.
-5. Откройте **About**, чтобы увидеть реальные версии, статус инструментов, обновить yt-dlp или скопировать последний лог.
+1. Установи APK arm64-v8a из [последнего релиза](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) и открой trackfetch.
+2. Вставь по одной строке `Artist - Title` или импортируй `.txt` через системный выбор файлов Android.
+3. При желании выбери свою папку; иначе готовые треки попадут в `Music/TrackFetch` в музыкальной библиотеке.
+4. Нажми **Download songs**. Прогресс, результаты по трекам и логи появятся на вкладке Songs.
+5. Открой **About**, чтобы увидеть реальные версии, статус инструментов, обновить yt-dlp или скопировать последний лог.
 
 ## Возможности
 
@@ -100,7 +98,7 @@ Release-сборка (R8, только arm64-v8a):
 JAVA_HOME=/path/to/temurin-21 ./gradlew :app:assembleGithubRelease
 ```
 
-Без `keystore.properties` release APK не подписан. Для локальной подписи создайте неотслеживаемый `keystore.properties` с `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. В CI используются секреты `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+Без `keystore.properties` release APK не подписан. Для локальной подписи создай неотслеживаемый `keystore.properties` с `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. В CI используются секреты `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 
 `local.properties` должен содержать `sdk.dir=/path/to/android-sdk`.
 
@@ -138,9 +136,9 @@ trackfetch 2.5.0 объявляет `mcp` runtime-зависимостью, ко
 ## Устранение неполадок
 
 - **Тексты не находятся или кажутся неправильными.** Тексты берутся из [LRCLIB](https://lrclib.net/) и включены по умолчанию (`Settings → Lyrics → lyrics_enabled`). Если в названии есть примечание в скобках или исполнитель записан иначе, Android-обёртка повторяет поиск без примечания, а затем только по названию. Канонический формат `Artist - Title` всё равно даёт лучшее совпадение. `lyrics_type` выбирает встроенные синхронизированные тексты, отдельный `.lrc`-файл или обычные теги с синхронизированным текстом в отдельном теге формата.
-- **Загрузки с YouTube перестали работать.** Откройте **About → Check yt-dlp update**. Приложение скачивает pure-Python wheel yt-dlp с PyPI, проверяет SHA-256 и оставляет встроенную копию как запасную.
-- **Сохранённые файлы не видны в музыкальном плеере.** Проверьте папку назначения на вкладке Songs (`Music/TrackFetch` или выбранная через SAF папка), запустите сканирование медиа в плеере и посмотрите лог запуска на вкладке Songs.
-- **Приложение сообщает об отсутствующих нативных инструментах.** Установите официальный APK arm64-v8a из Releases. Split-APK, перепакованные и не-arm64 сборки теряют встроенные `ffmpeg`, `ffprobe` и `deno`.
+- **Загрузки с YouTube перестали работать.** Открой **About → Check yt-dlp update**. Приложение скачивает pure-Python wheel yt-dlp с PyPI, проверяет SHA-256 и оставляет встроенную копию как запасную.
+- **Сохранённые файлы не видны в музыкальном плеере.** Проверь папку назначения на вкладке Songs (`Music/TrackFetch` или выбранная через SAF папка), запусти сканирование медиа в плеере и посмотри лог запуска на вкладке Songs.
+- **Приложение сообщает об отсутствующих нативных инструментах.** Установи официальный APK arm64-v8a из Releases. Split-APK, перепакованные и не-arm64 сборки теряют встроенные `ffmpeg`, `ffprobe` и `deno`.
 - **Учётные данные Spotify отклоняются.** Они необязательны. Оставьте поля пустыми, чтобы использовать iTunes, Deezer, MusicBrainz, VocaDB и резервные обложки с YouTube.
 
 <details>
@@ -152,7 +150,7 @@ trackfetch 2.5.0 объявляет `mcp` runtime-зависимостью, ко
 
 - Когда [trackfetch](https://github.com/trackfetch/trackfetch) публикует новый `vY.Y.Y`, его workflow отправляет `repository_dispatch` `trackfetch-release` в этот репозиторий. Здесь меняется только `trackfetchVersion`, создаётся коммит `release: embed trackfetch Y.Y.Y`, собирается и публикуется `vX.X.X-Y.Y.Y`.
 - Для мгновенного dispatch в `trackfetch/trackfetch` нужен секрет `ANDROID_DISPATCH_TOKEN` — токен с правом записи в этот репозиторий. Без него релиз всё равно подхватится проверкой раз в шесть часов.
-- Чтобы выпустить изменение клиента, поднимите `clientVersion` в `version.properties` и сделайте push.
+- Чтобы выпустить изменение клиента, подними `clientVersion` в `version.properties` и сделай push.
 
 > [!IMPORTANT]
 > Меняйте `version.properties` в коммите, который **не** трогает `.github/workflows/`. GitHub не разрешает workflow-токену создавать тег на коммите с изменениями workflow-файлов.

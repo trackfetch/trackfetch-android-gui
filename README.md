@@ -5,8 +5,6 @@
 
 # trackfetch for Android
 
-**Your music. Your files. Your library.**
-
 Turn a song list into tagged audio files on your Android phone. Paste or import a text list, choose a folder and follow each track as it downloads.
 
 **[Download Android APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest)** · [Desktop CLI](https://github.com/trackfetch/trackfetch#readme) · [Quick start](#quick-start) · [Screenshots](#screenshots)
