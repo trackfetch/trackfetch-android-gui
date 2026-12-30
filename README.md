@@ -3,6 +3,9 @@
   <img alt="trackfetch for Android: a text file of songs in, tagged MP3s with cover art out" src="https://raw.githubusercontent.com/trackfetch/trackfetch-android-gui/main/.github/assets/banner-light.svg" width="100%">
 </picture>
 
+**Download songs from a text list on Android.** Paste or import `Artist - Title` lines and save tagged tracks to your music library. [Download the APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) · [Desktop CLI](https://github.com/trackfetch/trackfetch#readme)
+
+
 <p align="center">
   <a href="https://github.com/trackfetch/trackfetch-android-gui/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/trackfetch/trackfetch-android-gui?style=flat-square&label=release&labelColor=15122B&color=FFB547"></a>
   <a href="https://github.com/trackfetch/trackfetch-android-gui/actions/workflows/release.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/trackfetch/trackfetch-android-gui/release.yml?branch=main&style=flat-square&label=build&labelColor=15122B"></a>

@@ -3,6 +3,9 @@
   <img alt="trackfetch для Android: текстовий файл із піснями на вході, MP3 із тегами й обкладинками на виході" src=".github/assets/banner-light.svg" width="100%">
 </picture>
 
+**Завантажуйте пісні з текстового списку на Android.** Вставте або імпортуйте рядки `Виконавець - Назва` та зберігайте треки з тегами. [Завантажити APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) · [CLI для комп’ютера](https://github.com/trackfetch/trackfetch/blob/master/README.uk.md)
+
+
 <p align="center">
   <a href="https://github.com/trackfetch/trackfetch-android-gui/releases/latest"><img alt="Останній реліз" src="https://img.shields.io/github/v/release/trackfetch/trackfetch-android-gui?style=flat-square&label=release&labelColor=15122B&color=FFB547"></a>
   <a href="https://github.com/trackfetch/trackfetch-android-gui/actions/workflows/release.yml"><img alt="Статус збірки" src="https://img.shields.io/github/actions/workflow/status/trackfetch/trackfetch-android-gui/release.yml?branch=main&style=flat-square&label=build&labelColor=15122B"></a>
