@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg">
-  <img src=".github/assets/hero-light.svg" alt="trackfetch — Your music. Your files. Your library." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/trackfetch/trackfetch-android-gui/main/.github/assets/banner-dark.svg">
+  <img alt="trackfetch for Android: a text file of songs in, tagged MP3s with cover art out" src="https://raw.githubusercontent.com/trackfetch/trackfetch-android-gui/main/.github/assets/banner-light.svg" width="100%">
 </picture>
 
 # trackfetch for Android
