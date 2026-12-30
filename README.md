@@ -1,37 +1,19 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/trackfetch/trackfetch-android-gui/main/.github/assets/banner-dark.svg">
-  <img alt="trackfetch for Android: a text file of songs in, tagged MP3s with cover art out" src="https://raw.githubusercontent.com/trackfetch/trackfetch-android-gui/main/.github/assets/banner-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg">
+  <img src=".github/assets/hero-light.svg" alt="trackfetch — Your music. Your files. Your library." width="100%">
 </picture>
 
-**Download songs from a text list on Android.** Paste or import `Artist - Title` lines and save tagged tracks to your music library. [Download the APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) · [Desktop CLI](https://github.com/trackfetch/trackfetch#readme)
+# trackfetch for Android
 
+**Your music. Your files. Your library.**
 
-<p align="center">
-  <a href="https://github.com/trackfetch/trackfetch-android-gui/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/trackfetch/trackfetch-android-gui?style=flat-square&label=release&labelColor=15122B&color=FFB547"></a>
-  <a href="https://github.com/trackfetch/trackfetch-android-gui/actions/workflows/release.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/trackfetch/trackfetch-android-gui/release.yml?branch=main&style=flat-square&label=build&labelColor=15122B"></a>
-  <a href="https://github.com/trackfetch/trackfetch/releases/latest"><img alt="Embedded trackfetch" src="https://img.shields.io/badge/trackfetch-2.5.0-FFB547?style=flat-square&labelColor=15122B"></a>
-  <a href="https://developer.android.com/about/versions/oreo"><img alt="Android 8.0+" src="https://img.shields.io/badge/android-8.0%2B%20%C2%B7%20arm64--v8a-FFB547?style=flat-square&labelColor=15122B"></a>
-  <a href="https://github.com/trackfetch/trackfetch-android-gui/blob/main/LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-FFB547?style=flat-square&labelColor=15122B"></a>
-</p>
+Turn a song list into tagged audio files on your Android phone. Paste or import a text list, choose a folder and follow each track as it downloads.
 
-<p align="center">
-  <b>English</b> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a>
-</p>
+**[Download Android APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest)** · [Desktop CLI](https://github.com/trackfetch/trackfetch#readme) · [Quick start](#quick-start) · [Screenshots](#screenshots)
 
-<p align="center">
-  <a href="#download">Download</a> ·
-  <a href="#what-it-does">What it does</a> ·
-  <a href="#build-from-source">Build from source</a> ·
-  <a href="#native-tools">Native tools</a> ·
-  <a href="#releasing">Releasing</a> ·
-  <a href="#verification-status">Verification status</a>
-</p>
+Android 8.0+ · arm64-v8a only · Real-device verification is still pending.
 
-<br>
-
-**trackfetch for Android** puts the [trackfetch](https://github.com/trackfetch/trackfetch) engine on your phone: paste or import a text file of songs, and get tagged MP3s with cover art in your Music library. It is built by the same developer as trackfetch, with the real engine embedded through Chaquopy instead of a reimplementation.
-
-The app version is `x.x.x-y.y.y`: the Android client is `x.x.x` and the embedded trackfetch engine is `y.y.y`. A new trackfetch release automatically produces a new APK with the same client version and the new engine version.
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md)
 
 ## Screenshots
 
@@ -81,6 +63,17 @@ Sideload the APK and allow installation from your file manager or browser. Verif
 - `WRITE_EXTERNAL_STORAGE` only on Android 8–9, capped at API 28. The app never requests `MANAGE_EXTERNAL_STORAGE`.
 - Spotify credentials are optional and stored only on the device, encrypted with an Android Keystore key.
 - Signing keys, Spotify secrets, downloaded tools and build outputs are never committed.
+
+## FAQ
+
+**Do I need Spotify credentials?** No. The default iTunes metadata source needs no API key; Spotify is optional.
+
+**Where are my files?** By default they are saved to `Music/TrackFetch`; you can select a different folder.
+
+**Can I use this on a computer?** Yes. See the [desktop CLI](https://github.com/trackfetch/trackfetch#readme).
+
+<details>
+<summary>Advanced: building and architecture</summary>
 
 ## Build from source
 
@@ -150,6 +143,8 @@ Android 10+ forbids executing files from app data, so a `yt-dlp` executable cann
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module boundaries and data flow. `app/src/main/python/trackfetch_android.py` is the only Python entry point Kotlin may call; all Python calls run serially on one background thread. Settings, secrets, jobs, history and the foreground service are described there and in [AGENTS.md](AGENTS.md).
 
+</details>
+
 ## Troubleshooting
 
 - **Lyrics are missing or seem wrong.** Lyrics come from [LRCLIB](https://lrclib.net/) and are enabled by default (`Settings → Lyrics → lyrics_enabled`). When a title has a trailing parenthetical note or the artist spelling differs, the Android wrapper retries with the note stripped and then by track title alone. Using the canonical `Artist - Title` still gives the best match. `lyrics_type` selects inline timed lyrics, an `.lrc` sidecar, or plain tags with timed lyrics kept in the format's timed tag.
@@ -157,6 +152,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module boundaries and data 
 - **Saved files do not appear in the music player.** Check the destination shown on the Songs tab (`Music/TrackFetch` or the SAF folder you picked), run a media scan in your player, and inspect the run log on the Songs tab.
 - **The app reports missing native tools.** Install the official arm64-v8a APK from Releases. Split APKs, repacks and non-arm64 builds lose the bundled `ffmpeg`, `ffprobe` and `deno` binaries.
 - **Spotify credentials are rejected.** Credentials are optional. Leave them empty to use iTunes, Deezer, MusicBrainz, VocaDB and YouTube cover fallback.
+
+<details>
+<summary>Maintainers: releasing</summary>
 
 ## Releasing
 
@@ -179,6 +177,8 @@ To release a client change, bump `clientVersion` (and `trackfetchVersion` if nee
 
 > [!IMPORTANT]
 > Bump `version.properties` in a commit that does **not** edit `.github/workflows/`. GitHub does not let the workflow token create a tag on a commit that changes workflow files.
+
+</details>
 
 ## Verification status
 

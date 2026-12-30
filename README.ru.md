@@ -1,20 +1,24 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg">
+  <img src=".github/assets/hero-light.svg" alt="trackfetch — Твоя музыка. Твои файлы. Твоя библиотека." width="100%">
+</picture>
+
 # trackfetch для Android
 
-Android-приложение для движка [trackfetch](https://github.com/trackfetch/trackfetch): вставьте или импортируйте текстовый список песен и получите MP3 с тегами и обложками в музыкальной библиотеке телефона. Приложение делает тот же разработчик, что и trackfetch; движок встроен через Chaquopy, а не переписан заново.
+**Твоя музыка. Твои файлы. Твоя библиотека.**
 
-Версия приложения имеет вид `x.x.x-y.y.y`: `x.x.x` — версия Android-клиента, `y.y.y` — версия встроенного trackfetch. Новый релиз trackfetch автоматически собирает новый APK с той же версией клиента и новой версией движка.
+Превратите список песен в аудиофайлы с тегами на Android. Вставьте или импортируйте текстовый список, выберите папку и следите за загрузкой каждого трека.
 
-<p align="center">
-  <a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <b>Русский</b>
-</p>
+**[Скачать APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest)** · [CLI для компьютера](https://github.com/trackfetch/trackfetch/blob/master/README.ru.md) · [Быстрый старт](#быстрый-старт) · [Скриншоты](#скриншоты)
+
+Android 8.0+ · только arm64-v8a · Проверка на реальном устройстве ещё предстоит.
+
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md)
 
 ## Скриншоты
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/songs-dark.png"><img alt="Экран песен со списком и итогом запуска" src=".github/assets/screenshots/songs-light.png" width="23%"></picture>
-
-**Скачивайте песни из текстового списка на Android.** Вставьте или импортируйте строки `Исполнитель - Название` и сохраняйте треки с тегами. [Скачать APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) · [CLI для компьютера](https://github.com/trackfetch/trackfetch/blob/master/README.ru.md)
-
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/queue-dark.png"><img alt="Очередь треков со статусами" src=".github/assets/screenshots/queue-light.png" width="23%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/settings-dark.png"><img alt="Настройки с поиском, сгенерированные из схемы trackfetch" src=".github/assets/screenshots/settings-light.png" width="23%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/history-dark.png"><img alt="История запусков с итогами и логами" src=".github/assets/screenshots/history-light.png" width="23%"></picture>
@@ -59,6 +63,17 @@ APK лежит в [последнем релизе](https://github.com/trackfetc
 - `WRITE_EXTERNAL_STORAGE` только на Android 8–9 (до API 28). `MANAGE_EXTERNAL_STORAGE` не запрашивается.
 - Spotify-credentials необязательны и хранятся только на устройстве в зашифрованном виде.
 - Ключи подписи, секреты Spotify, скачанные бинарники и результаты сборки не коммитятся.
+
+## Частые вопросы
+
+**Нужны данные Spotify?** Нет. Источник метаданных iTunes по умолчанию работает без ключа; Spotify необязателен.
+
+**Где мои файлы?** По умолчанию в `Music/TrackFetch`; можно выбрать другую папку.
+
+**Можно работать на компьютере?** Да. См. [CLI для компьютера](https://github.com/trackfetch/trackfetch/blob/master/README.ru.md).
+
+<details>
+<summary>Дополнительно: сборка и архитектура</summary>
 
 ## Сборка из исходников
 
@@ -118,6 +133,8 @@ trackfetch 2.5.0 объявляет `mcp` runtime-зависимостью, ко
 
 Границы модулей и поток данных описаны в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), правила для агентов и участников — в [AGENTS.md](AGENTS.md) и [CONTRIBUTING.md](CONTRIBUTING.md). Единственная точка входа Python для Kotlin — `app/src/main/python/trackfetch_android.py`; все вызовы Python идут последовательно в одном фоновом потоке.
 
+</details>
+
 ## Устранение неполадок
 
 - **Тексты не находятся или кажутся неправильными.** Тексты берутся из [LRCLIB](https://lrclib.net/) и включены по умолчанию (`Settings → Lyrics → lyrics_enabled`). Если в названии есть примечание в скобках или исполнитель записан иначе, Android-обёртка повторяет поиск без примечания, а затем только по названию. Канонический формат `Artist - Title` всё равно даёт лучшее совпадение. `lyrics_type` выбирает встроенные синхронизированные тексты, отдельный `.lrc`-файл или обычные теги с синхронизированным текстом в отдельном теге формата.
@@ -125,6 +142,9 @@ trackfetch 2.5.0 объявляет `mcp` runtime-зависимостью, ко
 - **Сохранённые файлы не видны в музыкальном плеере.** Проверьте папку назначения на вкладке Songs (`Music/TrackFetch` или выбранная через SAF папка), запустите сканирование медиа в плеере и посмотрите лог запуска на вкладке Songs.
 - **Приложение сообщает об отсутствующих нативных инструментах.** Установите официальный APK arm64-v8a из Releases. Split-APK, перепакованные и не-arm64 сборки теряют встроенные `ffmpeg`, `ffprobe` и `deno`.
 - **Учётные данные Spotify отклоняются.** Они необязательны. Оставьте поля пустыми, чтобы использовать iTunes, Deezer, MusicBrainz, VocaDB и резервные обложки с YouTube.
+
+<details>
+<summary>Для сопровождающих: релизы</summary>
 
 ## Релизы
 
@@ -136,6 +156,8 @@ trackfetch 2.5.0 объявляет `mcp` runtime-зависимостью, ко
 
 > [!IMPORTANT]
 > Меняйте `version.properties` в коммите, который **не** трогает `.github/workflows/`. GitHub не разрешает workflow-токену создавать тег на коммите с изменениями workflow-файлов.
+
+</details>
 
 ## Статус проверки
 

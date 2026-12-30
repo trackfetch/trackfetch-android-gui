@@ -1,37 +1,19 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
-  <img alt="trackfetch для Android: текстовий файл із піснями на вході, MP3 із тегами й обкладинками на виході" src=".github/assets/banner-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg">
+  <img src=".github/assets/hero-light.svg" alt="trackfetch — Твоя музика. Твої файли. Твоя бібліотека." width="100%">
 </picture>
 
-**Завантажуйте пісні з текстового списку на Android.** Вставте або імпортуйте рядки `Виконавець - Назва` та зберігайте треки з тегами. [Завантажити APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) · [CLI для комп’ютера](https://github.com/trackfetch/trackfetch/blob/master/README.uk.md)
+# trackfetch для Android
 
+**Твоя музика. Твої файли. Твоя бібліотека.**
 
-<p align="center">
-  <a href="https://github.com/trackfetch/trackfetch-android-gui/releases/latest"><img alt="Останній реліз" src="https://img.shields.io/github/v/release/trackfetch/trackfetch-android-gui?style=flat-square&label=release&labelColor=15122B&color=FFB547"></a>
-  <a href="https://github.com/trackfetch/trackfetch-android-gui/actions/workflows/release.yml"><img alt="Статус збірки" src="https://img.shields.io/github/actions/workflow/status/trackfetch/trackfetch-android-gui/release.yml?branch=main&style=flat-square&label=build&labelColor=15122B"></a>
-  <a href="https://github.com/trackfetch/trackfetch/releases/latest"><img alt="Вбудований trackfetch" src="https://img.shields.io/badge/trackfetch-2.5.0-FFB547?style=flat-square&labelColor=15122B"></a>
-  <a href="https://developer.android.com/about/versions/oreo"><img alt="Android 8.0+" src="https://img.shields.io/badge/android-8.0%2B%20%C2%B7%20arm64--v8a-FFB547?style=flat-square&labelColor=15122B"></a>
-  <a href="https://github.com/trackfetch/trackfetch-android-gui/blob/main/LICENSE"><img alt="Ліцензія: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-FFB547?style=flat-square&labelColor=15122B"></a>
-</p>
+Перетвори список пісень на аудіофайли з тегами на Android. Встав або імпортуй текстовий список, вибери теку та стеж за завантаженням кожного треку.
 
-<p align="center">
-  <a href="README.md">English</a> · <b>Українська</b> · <a href="README.ru.md">Русский</a>
-</p>
+**[Завантажити APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest)** · [CLI для комп’ютера](https://github.com/trackfetch/trackfetch/blob/master/README.uk.md) · [Швидкий старт](#швидкий-старт) · [Скріншоти](#скріншоти)
 
-<p align="center">
-  <a href="#завантаження">Завантаження</a> ·
-  <a href="#що-вміє">Що вміє</a> ·
-  <a href="#збірка-з-джерел">Збірка з джерел</a> ·
-  <a href="#нативні-інструменти">Нативні інструменти</a> ·
-  <a href="#релізи">Релізи</a> ·
-  <a href="#статус-перевірки">Статус перевірки</a>
-</p>
+Android 8.0+ · лише arm64-v8a · Перевірка на реальному пристрої ще попереду.
 
-<br>
-
-**trackfetch для Android** переносить рушій [trackfetch](https://github.com/trackfetch/trackfetch) на телефон: вставте або імпортуйте текстовий файл із піснями й отримайте MP3 із тегами та обкладинками у своїй музичній бібліотеці. Додаток робить той самий розробник, що й trackfetch; справжній рушій вбудовано через Chaquopy, а не переписано заново.
-
-Версія додатка має вигляд `x.x.x-y.y.y`: `x.x.x` — версія Android-клієнта, `y.y.y` — версія вбудованого рушія trackfetch. Новий реліз trackfetch автоматично створює новий APK із тією самою версією клієнта та новою версією рушія.
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md)
 
 ## Скріншоти
 
@@ -81,6 +63,17 @@
 - `WRITE_EXTERNAL_STORAGE` лише на Android 8–9, до API 28. Додаток ніколи не запитує `MANAGE_EXTERNAL_STORAGE`.
 - Облікові дані Spotify необов'язкові й зберігаються лише на пристрої, зашифровані ключем Android Keystore.
 - Ключі підпису, секрети Spotify, завантажені інструменти та результати збірки ніколи не комітяться.
+
+## Часті запитання
+
+**Чи потрібні дані Spotify?** Ні. Джерело метаданих iTunes за замовчуванням працює без ключа; Spotify необов’язковий.
+
+**Де мої файли?** За замовчуванням у `Music/TrackFetch`; можна вибрати іншу теку.
+
+**Чи можна працювати на комп’ютері?** Так. Див. [CLI для комп’ютера](https://github.com/trackfetch/trackfetch/blob/master/README.uk.md).
+
+<details>
+<summary>Додатково: збірка й архітектура</summary>
 
 ## Збірка з джерел
 
@@ -150,6 +143,8 @@ Android 10+ забороняє виконувати файли з даних д�
 
 Межі модулів і потік даних див. у [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `app/src/main/python/trackfetch_android.py` — єдина точка входу Python, яку може викликати Kotlin; усі виклики Python виконуються послідовно в одному фоновому потоці. Налаштування, секрети, завдання, історія та foreground-сервіс описані там, а також у [AGENTS.md](AGENTS.md).
 
+</details>
+
 ## Усунення несправностей
 
 - **Текстів немає або вони схожі на неправильні.** Тексти беруться з [LRCLIB](https://lrclib.net/) і ввімкнені за замовчуванням (`Settings → Lyrics → lyrics_enabled`). Якщо в назві є примітка в дужках або ім'я виконавця записано інакше, Android-обгортка повторює пошук без примітки, а потім лише за назвою. Канонічний формат `Artist - Title` усе одно дає найкращий збіг. `lyrics_type` вибирає вбудовані синхронізовані тексти, побічний файл `.lrc` або звичайні теги з синхронізованим текстом в окремому тегу формату.
@@ -157,6 +152,9 @@ Android 10+ забороняє виконувати файли з даних д�
 - **Збережені файли не видно в музичному плеєрі.** Перевірте теку призначення на вкладці Songs (`Music/TrackFetch` або вибрана через SAF тека), запустіть сканування медіа в плеєрі та перегляньте лог запуску на вкладці Songs.
 - **Додаток повідомляє про відсутні нативні інструменти.** Встановіть офіційний APK arm64-v8a із Releases. Split-APK, перепаковані та не-arm64 збірки втрачають вбудовані `ffmpeg`, `ffprobe` і `deno`.
 - **Облікові дані Spotify відхилено.** Вони необов'язкові. Залиште поля порожніми, щоб використовувати iTunes, Deezer, MusicBrainz, VocaDB і резервні обкладинки з YouTube.
+
+<details>
+<summary>Для супровідників: релізи</summary>
 
 ## Релізи
 
@@ -179,6 +177,8 @@ Android 10+ забороняє виконувати файли з даних д�
 
 > [!IMPORTANT]
 > Змінюйте `version.properties` у коміті, який **не** редагує `.github/workflows/`. GitHub не дозволяє токену workflow створювати тег на коміті зі змінами workflow-файлів.
+
+</details>
 
 ## Статус перевірки
 
