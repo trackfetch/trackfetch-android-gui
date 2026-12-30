@@ -24,6 +24,8 @@ FFMPEG_SHA="f4b0f5888fc196829efc6d4453a2cb18d3adb9356d0ded2215b70d788e504ad5"
 
 DENO_VERSION="2.9.9"
 DENO_URL="https://packages.termux.dev/apt/termux-main/pool/main/d/deno/deno_1%3A${DENO_VERSION}_aarch64.deb"
+DENO_MIRROR="https://mirrors.sau.edu.cn/termux/apt/termux-main/pool/main/d/deno/deno_1%3A${DENO_VERSION}_aarch64.deb"
+DENO_MIRROR_ALT="https://fast-mirror.isrc.ac.cn/termux/termux-main/pool/main/d/deno/deno_1%3A${DENO_VERSION}_aarch64.deb"
 DENO_SHA="85e3a79df11b1f55cfe9ddd5263818086fb0f77168bf243532e3fbd9575bd9f8"
 
 SQLITE_URL="https://packages.termux.dev/apt/termux-main/pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb"
@@ -40,19 +42,34 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 download() {
-    local name="$1" url="$2" expected="$3" output="$4"
+    local name="$1" expected="$2" output="$3" url
+    shift 3
     echo "Downloading $name"
-    curl -fsSL --retry 3 -o "$output" "$url"
-    echo "$expected  $output" | sha256sum -c - >/dev/null
+    for url in "$@"; do
+        rm -f "$output"
+        if curl -fsSL --retry 3 -o "$output" "$url"; then
+            if echo "$expected  $output" | sha256sum -c - >/dev/null; then
+                return 0
+            fi
+            echo "error: checksum mismatch for $name from $url" >&2
+        else
+            echo "warning: could not download $name from $url" >&2
+        fi
+    done
+    rm -f "$output"
+    echo "error: no verified download available for $name" >&2
+    return 1
 }
 
-download "FFmpeg 8.1.3 Android ($FFMPEG_TAG)" "$FFMPEG_URL" "$FFMPEG_SHA" "$WORK/ffmpeg.tar.gz"
+download "FFmpeg 8.1.3 Android ($FFMPEG_TAG)" "$FFMPEG_SHA" "$WORK/ffmpeg.tar.gz" "$FFMPEG_URL"
 tar --warning=no-unknown-keyword -xzf "$WORK/ffmpeg.tar.gz" -C "$WORK" jniLibs/arm64-v8a/libffmpeg_exec.so jniLibs/arm64-v8a/libffprobe_exec.so
 install -m 0755 "$WORK/jniLibs/arm64-v8a/libffmpeg_exec.so" "$DEST/libffmpeg.so"
 install -m 0755 "$WORK/jniLibs/arm64-v8a/libffprobe_exec.so" "$DEST/libffprobe.so"
 
-download "Deno ${DENO_VERSION} (Termux aarch64)" "$DENO_URL" "$DENO_SHA" "$WORK/deno.deb"
-download "libsqlite 3.55.0 (Termux aarch64)" "$SQLITE_URL" "$SQLITE_SHA" "$WORK/sqlite.deb"
+# Termux removes older versions from its rolling repository. Mirrors can lag
+# behind the primary, so try them without relaxing the pinned checksum.
+download "Deno ${DENO_VERSION} (Termux aarch64)" "$DENO_SHA" "$WORK/deno.deb" "$DENO_URL" "$DENO_MIRROR" "$DENO_MIRROR_ALT"
+download "libsqlite 3.55.0 (Termux aarch64)" "$SQLITE_SHA" "$WORK/sqlite.deb" "$SQLITE_URL"
 
 mkdir -p "$WORK/deno" "$WORK/sqlite"
 (cd "$WORK/deno" && ar x "$WORK/deno.deb" && tar -xf data.tar.xz)
