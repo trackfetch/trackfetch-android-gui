@@ -12,6 +12,9 @@ Android-приложение для движка [trackfetch](https://github.com
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/songs-dark.png"><img alt="Экран песен со списком и итогом запуска" src=".github/assets/screenshots/songs-light.png" width="23%"></picture>
+
+**Скачивайте песни из текстового списка на Android.** Вставьте или импортируйте строки `Исполнитель - Название` и сохраняйте треки с тегами. [Скачать APK](https://github.com/trackfetch/trackfetch-android-gui/releases/latest) · [CLI для компьютера](https://github.com/trackfetch/trackfetch/blob/master/README.ru.md)
+
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/queue-dark.png"><img alt="Очередь треков со статусами" src=".github/assets/screenshots/queue-light.png" width="23%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/settings-dark.png"><img alt="Настройки с поиском, сгенерированные из схемы trackfetch" src=".github/assets/screenshots/settings-light.png" width="23%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/history-dark.png"><img alt="История запусков с итогами и логами" src=".github/assets/screenshots/history-light.png" width="23%"></picture>
