@@ -153,7 +153,7 @@ trackfetch 2.5.0 объявляет `mcp` runtime-зависимостью, ко
 - Чтобы выпустить изменение клиента, подними `clientVersion` в `version.properties` и сделай push.
 
 > [!IMPORTANT]
-> Меняйте `version.properties` в коммите, который **не** трогает `.github/workflows/`. GitHub не разрешает workflow-токену создавать тег на коммите с изменениями workflow-файлов.
+> Меняй `version.properties` в коммите, который **не** трогает `.github/workflows/`. GitHub не разрешает workflow-токену создавать тег на коммите с изменениями workflow-файлов.
 
 </details>
 
